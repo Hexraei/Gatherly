@@ -4,6 +4,7 @@ import { loadSaved, newId, removeSaved, upsertSaved, type SavedPlan } from "./li
 import { encodeShare, fromHash, HASH_KEY } from "./lib/share";
 import { useTheme } from "./lib/theme";
 import AgentTrace from "./components/AgentTrace";
+import Hero from "./components/Hero";
 import PlannerForm from "./components/PlannerForm";
 import ResultShell, { VIEWS, type ViewId } from "./components/ResultShell";
 import RetryNotice from "./components/RetryNotice";
@@ -225,35 +226,30 @@ export default function App() {
           />
         )}
 
-        <div hidden={!!showResult}>
-          <div className="layout">
-            <aside className="side" aria-labelledby="form-heading">
-              <h1 id="form-heading" className="h2">Plan an event</h1>
-              <p className="muted">Three agents draft it, attack it and fix it before you see it.</p>
-              <PlannerForm disabled={status === "running"} onSubmit={run} />
-            </aside>
-            <section className="work" aria-label="Progress">
-              {status === "running" && (
-                <div className="card" aria-busy="true">
-                  <h2 className="h3">The agents at work</h2>
-                  <AgentTrace events={events} running />
-                </div>
-              )}
-              {status === "error" && (
-                <div className="card error-panel" role="alert">
-                  <h2 className="h3">The plan did not finish</h2>
-                  <p>{error}</p>
-                  {input && <RetryNotice seconds={retryAfter} onRetry={() => run(input)} />}
-                </div>
-              )}
-              {status === "done" && result && (
-                <div className="card">
-                  <p>Your plan is ready.</p>
-                  <button className="btn primary" onClick={() => setScreen("result")}>Open plan</button>
-                </div>
-              )}
-            </section>
-          </div>
+        <div hidden={!!showResult} className="home">
+          <Hero />
+          <PlannerForm disabled={status === "running"} onSubmit={run} />
+          <section className="work" aria-label="Progress">
+            {status === "running" && (
+              <div className="card" aria-busy="true">
+                <h2 className="h3">The agents at work</h2>
+                <AgentTrace events={events} running />
+              </div>
+            )}
+            {status === "error" && (
+              <div className="card error-panel" role="alert">
+                <h2 className="h3">The plan did not finish</h2>
+                <p>{error}</p>
+                {input && <RetryNotice seconds={retryAfter} onRetry={() => run(input)} />}
+              </div>
+            )}
+            {status === "done" && result && (
+              <div className="card">
+                <p>Your plan is ready.</p>
+                <button className="btn primary" onClick={() => setScreen("result")}>Open plan</button>
+              </div>
+            )}
+          </section>
         </div>
       </main>
       <Toasts toasts={toasts} />

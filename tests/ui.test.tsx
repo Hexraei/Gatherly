@@ -35,18 +35,20 @@ describe("PlannerForm validation", () => {
     render(<PlannerForm disabled={false} onSubmit={onSubmit} />);
     const budget = screen.getByLabelText("Budget") as HTMLInputElement;
     fireEvent.change(budget, { target: { value: "100" } });
-    fireEvent.click(screen.getByRole("button", { name: /plan my event/i }));
+    fireEvent.click(screen.getByRole("button", { name: /generate plan/i }));
     expect(onSubmit).not.toHaveBeenCalled();
     expect(budget.getAttribute("aria-invalid")).toBe("true");
-    const errId = budget.getAttribute("aria-describedby")!;
+    const ids = budget.getAttribute("aria-describedby")!.split(" ");
+    const errId = ids.find((x) => x.endsWith("-err"))!;
     expect(document.getElementById(errId)?.textContent).toMatch(/500/);
+    expect(ids.some((x) => x.endsWith("-hint"))).toBe(true);
   });
 
   it("submits a valid payload including demo mode", () => {
     const onSubmit = vi.fn();
     render(<PlannerForm disabled={false} onSubmit={onSubmit} />);
     fireEvent.click(screen.getByRole("switch"));
-    fireEvent.click(screen.getByRole("button", { name: /plan my event/i }));
+    fireEvent.click(screen.getByRole("button", { name: /generate plan/i }));
     const payload = onSubmit.mock.calls[0][0] as PlanInputPayload;
     expect(payload).toMatchObject({ eventType: "birthday", budget: 25000, guests: 30, demoMode: true });
   });
