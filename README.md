@@ -158,6 +158,13 @@ build prompts used to create this repo.
   made visible in the live trace and provable via the seeded-error demo.
   Evidence: [ARCHITECTURE.md](docs/ARCHITECTURE.md), `api/_lib/orchestrator.ts`.
 
+## Docs
+
+- [PRD](docs/PRD.md) - the problem and the requirements
+- [Implementation plan](docs/PLAN.md) - architecture, timeline, CI/CD
+- [Architecture](docs/ARCHITECTURE.md) | [Testing](docs/TESTING.md) |
+  [Accessibility](docs/ACCESSIBILITY.md) | [Deployment](docs/DEPLOYMENT.md)
+
 ## Repo hygiene
 
 One branch (`main`), under 10 MB, no secrets in history, no co-author lines
