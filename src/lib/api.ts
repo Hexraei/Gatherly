@@ -46,6 +46,8 @@ export interface ChecklistItem {
   due: string;
   priority: "high" | "medium" | "low";
   category: string;
+  /** Client-only: ticked off by the user. Stripped before anything is sent to the API. */
+  done?: boolean;
 }
 export interface Plan {
   summary: string;

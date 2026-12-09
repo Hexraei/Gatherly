@@ -50,7 +50,7 @@ export function toText(plan: Plan, input: PlanInputPayload, risks: { severity: s
     ...(["before", "day_of", "after"] as const).map((phase) => {
       const items = plan.checklist.filter((c: ChecklistItem) => c.phase === phase);
       if (!items.length) return "";
-      return `  ${phase.replace("_", " ").toUpperCase()}\n${items.map((c) => `    [ ] ${c.task} - due ${c.due} (${c.priority})`).join("\n")}`;
+      return `  ${phase.replace("_", " ").toUpperCase()}\n${items.map((c) => `    [${c.done ? "x" : " "}] ${c.task} - due ${c.due} (${c.priority})`).join("\n")}`;
     }).filter(Boolean),
   ];
   if (risks.length) {
