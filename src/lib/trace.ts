@@ -1,12 +1,22 @@
+import { Bot, Hammer, Info, Scale, type LucideIcon } from "lucide-react";
 import type { TraceEvent } from "./api";
 
 export type AgentKey = "mastermind" | "workhorse" | "devils_advocate";
 export const AGENT_KEYS: AgentKey[] = ["mastermind", "workhorse", "devils_advocate"];
-export const AGENT_NAME: Record<string, string> = {
-  mastermind: "Mastermind",
-  workhorse: "Workhorse",
-  devils_advocate: "Devil's Advocate",
-  system: "System",
+
+export interface AgentInfo {
+  name: string;
+  icon: LucideIcon;
+  /** CSS colour (a design token) used for this agent's bars and icons. */
+  color: string;
+}
+
+/** The one place that says what each agent is called and how it looks. */
+export const AGENTS: Record<string, AgentInfo> = {
+  mastermind: { name: "Mastermind", icon: Bot, color: "var(--mastermind)" },
+  workhorse: { name: "Workhorse", icon: Hammer, color: "var(--workhorse)" },
+  devils_advocate: { name: "Devil's Advocate", icon: Scale, color: "var(--advocate)" },
+  system: { name: "System", icon: Info, color: "var(--muted)" },
 };
 
 /** Time taken to produce each event: its timestamp minus the previous event's. */
@@ -22,7 +32,7 @@ export function agentSummary(events: TraceEvent[], running: boolean) {
     const mine = events.map((e, i) => ({ e, i })).filter(({ e }) => e.agent === key);
     return {
       key,
-      name: AGENT_NAME[key],
+      name: AGENTS[key].name,
       ms: mine.reduce((a, { i }) => a + dur[i], 0),
       state: !mine.length ? ("pending" as const) : running && last?.agent === key ? ("running" as const) : ("done" as const),
     };
@@ -60,7 +70,7 @@ export function buildTree(events: TraceEvent[]): TNode {
       span = undefined;
     }
     if (!span || span.agent !== e.agent) {
-      span = { id: `${round.id}-s${round.children.length}`, type: "span", label: AGENT_NAME[e.agent] ?? e.agent, agent: e.agent, round: r, start: begin(i), ms: 0, children: [] };
+      span = { id: `${round.id}-s${round.children.length}`, type: "span", label: AGENTS[e.agent]?.name ?? e.agent, agent: e.agent, round: r, start: begin(i), ms: 0, children: [] };
       round.children.push(span);
     }
     span.children.push({ id: `${span.id}-e${i}`, type: "event", label: e.message, agent: e.agent, round: r, start: begin(i), ms: dur[i], children: [], event: e });

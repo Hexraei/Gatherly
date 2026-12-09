@@ -1,12 +1,10 @@
 import { useMemo, useRef, useState, type KeyboardEvent } from "react";
-import { Bot, ChevronDown, ChevronRight, Copy, Hammer, Info, Scale, type LucideIcon } from "lucide-react";
+import { Bot, ChevronDown, ChevronRight, Copy, Info } from "lucide-react";
 import type { PlanInputPayload, TraceEvent } from "../lib/api";
-import { buildTree, visibleRows, secs, type TNode } from "../lib/trace";
+import { AGENTS, buildTree, visibleRows, secs, type TNode } from "../lib/trace";
 import FixLoop from "./FixLoop";
 import RiskCard from "./RiskCard";
 
-const ICON: Record<string, LucideIcon> = { mastermind: Bot, workhorse: Hammer, devils_advocate: Scale };
-const COLOR: Record<string, string> = { mastermind: "var(--mastermind)", workhorse: "var(--workhorse)", devils_advocate: "var(--advocate)", system: "var(--muted)" };
 
 function allNodes(n: TNode): TNode[] {
   return [n, ...n.children.flatMap(allNodes)];
@@ -138,7 +136,7 @@ export default function TraceView({ events, input, rounds }: { events: TraceEven
         {mode === "tree" ? (
           <div className="tree card" role="tree" aria-label="Agent trace">
             {rows.map(({ node: n, level }, i) => {
-              const Icon = n.agent ? (ICON[n.agent] ?? Info) : n.type === "run" ? Bot : Info;
+              const Icon = n.agent ? (AGENTS[n.agent]?.icon ?? Info) : n.type === "run" ? Bot : Info;
               const expandable = n.children.length > 0;
               return (
                 <div
@@ -155,7 +153,7 @@ export default function TraceView({ events, input, rounds }: { events: TraceEven
                   onKeyDown={(e) => onKey(e, i)}
                 >
                   <span className="tchev" aria-hidden="true">{expandable ? (open.has(n.id) ? <ChevronDown size={16} strokeWidth={1.5} /> : <ChevronRight size={16} strokeWidth={1.5} />) : null}</span>
-                  <Icon size={16} strokeWidth={1.5} aria-hidden="true" style={{ color: n.agent ? COLOR[n.agent] : undefined }} />
+                  <Icon size={16} strokeWidth={1.5} aria-hidden="true" style={{ color: n.agent ? AGENTS[n.agent].color : undefined }} />
                   <span className="tlabel">{n.label}</span>
                   <span className="mono tdur">{secs(n.ms)}</span>
                 </div>
@@ -173,7 +171,7 @@ export default function TraceView({ events, input, rounds }: { events: TraceEven
                   <li key={s.id}>
                     <button type="button" className={`wf-row${selected === s.id ? " is-selected" : ""}`} onClick={() => setSelected(s.id)} aria-pressed={selected === s.id}>
                       <span className="wf-label">{s.label}<span className="faint mono"> {s.round === 0 ? "draft" : `fix ${s.round}`}</span></span>
-                      <span className="wf-track" aria-hidden="true"><span className="wf-bar" style={{ left: `${left}%`, width: `${Math.min(width, 100 - left)}%`, background: COLOR[s.agent ?? "system"] }} /></span>
+                      <span className="wf-track" aria-hidden="true"><span className="wf-bar" style={{ left: `${left}%`, width: `${Math.min(width, 100 - left)}%`, background: AGENTS[s.agent ?? "system"]?.color }} /></span>
                       <span className="mono wf-dur">{secs(s.ms)}</span>
                     </button>
                   </li>

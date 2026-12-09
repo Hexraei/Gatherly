@@ -1,9 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { Bot, Hammer, Scale, type LucideIcon } from "lucide-react";
 import type { TraceEvent } from "../lib/api";
-import { agentSummary, AGENT_NAME, secs } from "../lib/trace";
-
-export const AGENT_ICON: Record<string, LucideIcon> = { mastermind: Bot, workhorse: Hammer, devils_advocate: Scale };
+import { agentSummary, AGENTS, secs } from "../lib/trace";
 
 function Elapsed() {
   const start = useRef(performance.now());
@@ -38,7 +35,7 @@ export default function LiveLog({ events, running }: { events: TraceEvent[]; run
 
       <ol className="steps" aria-label="Agents">
         {steps.map(({ key, name, ms, state }) => {
-          const Icon = AGENT_ICON[key];
+          const Icon = AGENTS[key].icon;
           return (
             <li key={key} className={`step is-${state}`}>
               <span className="dot" aria-hidden="true" />
@@ -64,13 +61,24 @@ export default function LiveLog({ events, running }: { events: TraceEvent[]; run
           const isLast = i === events.length - 1;
           const failed = e.kind === "error";
           const state = failed ? "failed" : isLast && running ? "running" : "done";
+          const who = AGENTS[e.agent]?.name ?? e.agent;
+          const named = e.message.startsWith(who);
           return (
             <div key={i} className="logline">
               <span className="mono faint logt">+{secs(e.t)}</span>
               <span className={`dot is-${state}`} aria-hidden="true" />
               <p className="logmsg mono">
-                {!e.message.startsWith(AGENT_NAME[e.agent] ?? e.agent) && <span className="logwho">{AGENT_NAME[e.agent] ?? e.agent} </span>}
-                {e.message.startsWith(AGENT_NAME[e.agent] ?? e.agent) ? <><span className="logwho">{AGENT_NAME[e.agent] ?? e.agent}</span>{e.message.slice((AGENT_NAME[e.agent] ?? e.agent).length)}</> : e.message}
+                {named ? (
+                  <>
+                    <span className="logwho">{who}</span>
+                    {e.message.slice(who.length)}
+                  </>
+                ) : (
+                  <>
+                    <span className="logwho">{who} </span>
+                    {e.message}
+                  </>
+                )}
                 {e.issues?.map((x, j) => (
                   <span key={j} className="logissue">
                     <strong className={`sev-${x.severity}`}>{x.severity}</strong> {x.area}: {x.evidence}
