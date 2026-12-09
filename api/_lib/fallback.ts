@@ -227,4 +227,3 @@ export function fallbackPlan(input: PlanInput, today: string = todayStr()): Plan
     checklist,
   };
 }
-
