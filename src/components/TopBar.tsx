@@ -1,4 +1,4 @@
-import { FolderClock, Link2, Moon, Sun } from "lucide-react";
+import { FolderClock, Keyboard, Link2, Moon, Sun } from "lucide-react";
 import type { Theme } from "../lib/theme";
 
 export default function TopBar({
@@ -10,6 +10,7 @@ export default function TopBar({
   canShare,
   onShare,
   onHome,
+  onHelp,
 }: {
   theme: Theme;
   onTheme: () => void;
@@ -19,6 +20,7 @@ export default function TopBar({
   canShare: boolean;
   onShare: () => void;
   onHome: () => void;
+  onHelp: () => void;
 }) {
   return (
     <header className="topbar">
@@ -31,6 +33,10 @@ export default function TopBar({
           <button className="btn ghost" onClick={onTheme} aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}>
             {theme === "dark" ? <Sun size={16} strokeWidth={1.5} aria-hidden="true" /> : <Moon size={16} strokeWidth={1.5} aria-hidden="true" />}
             <span className="label-wide">{theme === "dark" ? "Light" : "Dark"}</span>
+          </button>
+          <button className="btn ghost" onClick={onHelp} aria-haspopup="dialog" aria-label="Keyboard shortcuts">
+            <Keyboard size={16} strokeWidth={1.5} aria-hidden="true" />
+            <span className="label-wide">Shortcuts</span>
           </button>
           <button className="btn ghost" onClick={onSaved} aria-expanded={savedOpen} aria-haspopup="dialog" id="saved-trigger" aria-label={savedCount > 0 ? `Saved plans, ${savedCount} saved` : "Saved plans"}>
             <FolderClock size={16} strokeWidth={1.5} aria-hidden="true" />

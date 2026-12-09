@@ -77,7 +77,7 @@ describe("smoke renders", () => {
   });
 
   it("TopBar fires its actions and disables Share until a plan exists", () => {
-    const p = { onTheme: vi.fn(), onSaved: vi.fn(), onShare: vi.fn(), onHome: vi.fn() };
+    const p = { onTheme: vi.fn(), onSaved: vi.fn(), onShare: vi.fn(), onHome: vi.fn(), onHelp: vi.fn() };
     const { rerender } = render(<TopBar theme="light" savedCount={2} savedOpen={false} canShare={false} {...p} />);
     expect((screen.getByRole("button", { name: /share plan link/i }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: /switch to dark/i }));
@@ -94,7 +94,7 @@ describe("smoke renders", () => {
 
   it("ShortcutHelp lists the keys and closes", () => {
     const onClose = vi.fn();
-    render(<ShortcutHelp onClose={onClose} />);
+    render(<ShortcutHelp onClose={onClose} enabled onToggle={vi.fn()} />);
     expect(screen.getByText("g then s")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
     expect(onClose).toHaveBeenCalled();

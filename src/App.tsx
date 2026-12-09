@@ -1,5 +1,6 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AlertCircle } from "lucide-react";
+import { usePersistedFlag } from "./hooks/usePersistedFlag";
 import { usePlanRun } from "./hooks/usePlanRun";
 import { useSharedPlan } from "./hooks/useSharedPlan";
 import { useShortcuts } from "./hooks/useShortcuts";
@@ -14,7 +15,7 @@ import Hero from "./components/Hero";
 import PlannerForm from "./components/PlannerForm";
 import ResultShell, { VIEWS, type ViewId } from "./components/ResultShell";
 import RetryNotice from "./components/RetryNotice";
-import SavedPlans from "./components/SavedPlans";
+import SavedPlans, { planTitle } from "./components/SavedPlans";
 import ShortcutHelp from "./components/ShortcutHelp";
 import Toasts, { useToasts } from "./components/Toasts";
 import TopBar from "./components/TopBar";
@@ -38,6 +39,7 @@ export default function App() {
   const [saved, setSaved] = useState<SavedPlan[]>(loadSaved);
   const [savedOpen, setSavedOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
+  const [shortcutsOn, setShortcutsOn] = usePersistedFlag("gatherly-shortcuts", true);
   const planId = useRef(newId());
 
   const show = useCallback((next: Current, nextInput: PlanInputPayload) => {
@@ -127,6 +129,7 @@ export default function App() {
   }, [current, input, push]);
 
   useShortcuts({
+    enabled: shortcutsOn,
     inResult: screen === "result",
     views: VIEWS.length,
     canShare: !!current,
@@ -138,6 +141,16 @@ export default function App() {
   const result = current?.result;
   const showResult = screen === "result" && result && input;
   const unknownPath = !["/", "/index.html"].includes(window.location.pathname);
+
+  // Each screen gets its own title, so a screen reader announces where the user is.
+  useEffect(() => {
+    const viewLabel = view === "runsheet" ? "Run sheet" : (VIEWS.find((v) => v.id === view)?.label ?? "");
+    document.title = unknownPath
+      ? "Page not found - Gatherly"
+      : showResult && input
+        ? `${viewLabel} - ${planTitle(input)} - Gatherly`
+        : "Gatherly - AI Event Planner";
+  }, [unknownPath, showResult, input, view]);
 
   return (
     <>
@@ -151,6 +164,7 @@ export default function App() {
         canShare={!!current}
         onShare={() => void copyShare()}
         onHome={() => setScreen("form")}
+        onHelp={() => setHelpOpen((v) => !v)}
       />
       {savedOpen && (
         <SavedPlans
@@ -161,7 +175,7 @@ export default function App() {
           onNew={() => { setSavedOpen(false); setScreen("form"); }}
         />
       )}
-      {helpOpen && <ShortcutHelp onClose={() => setHelpOpen(false)} />}
+      {helpOpen && <ShortcutHelp onClose={() => setHelpOpen(false)} enabled={shortcutsOn} onToggle={setShortcutsOn} />}
 
       <main id="main" className="wrap page">
         {unknownPath ? <NotFound /> : <>

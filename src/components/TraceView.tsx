@@ -47,7 +47,7 @@ function CodeBox({ title, value }: { title: string; value: unknown }) {
         </button>
         {copied && <span className="small muted" role="status">Copied</span>}
       </div>
-      {open && <pre className="code mono" tabIndex={0}>{text}</pre>}
+      {open && <pre className="code mono" tabIndex={0} role="region" aria-label={`${title} as JSON`}>{text}</pre>}
     </div>
   );
 }

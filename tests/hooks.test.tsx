@@ -77,7 +77,7 @@ describe("usePlanRun", () => {
 
 describe("useShortcuts", () => {
   const setup = (over: Partial<Parameters<typeof useShortcuts>[0]> = {}) => {
-    const p = { inResult: true, views: 6, canShare: true, onView: vi.fn(), onShare: vi.fn(), onHelp: vi.fn(), ...over };
+    const p = { enabled: true, inResult: true, views: 6, canShare: true, onView: vi.fn(), onShare: vi.fn(), onHelp: vi.fn(), ...over };
     renderHook(() => useShortcuts(p));
     return p;
   };

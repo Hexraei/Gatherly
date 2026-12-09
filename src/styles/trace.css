@@ -59,3 +59,4 @@
 .wf-row.is-selected .wf-track { background: var(--surface); }
 .wf-bar { position: absolute; top: 0; bottom: 0; border-radius: 3px; }
 .wf-dur { text-align: right; color: var(--muted); }
+.codebox button { min-height: 24px; }

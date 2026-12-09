@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { useDialog } from "../hooks/useDialog";
 import { CalendarDays, FileText, Sparkles, Trash2 } from "lucide-react";
 import type { SavedPlan } from "../lib/saved";
 import { formatMoney } from "../lib/export";
@@ -29,28 +30,19 @@ export default function SavedPlans({
 }) {
   const ref = useRef<HTMLDivElement>(null);
 
+  useDialog(ref, onClose);
+  // Clicking outside also closes it; the trigger button toggles it itself.
   useEffect(() => {
-    ref.current?.querySelector<HTMLElement>("button, [href]")?.focus();
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        onClose();
-        document.getElementById("saved-trigger")?.focus();
-      }
-    };
     const onDown = (e: MouseEvent) => {
       const t = e.target as Node;
       if (ref.current && !ref.current.contains(t) && !document.getElementById("saved-trigger")?.contains(t)) onClose();
     };
-    document.addEventListener("keydown", onKey);
     document.addEventListener("mousedown", onDown);
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      document.removeEventListener("mousedown", onDown);
-    };
+    return () => document.removeEventListener("mousedown", onDown);
   }, [onClose]);
 
   return (
-    <div ref={ref} className="popover saved" role="dialog" aria-label="Saved plans">
+    <div ref={ref} className="popover saved" role="dialog" aria-modal="true" aria-label="Saved plans">
       <h2 className="popover-title">Saved plans</h2>
       {plans.length === 0 ? (
         <div className="empty">

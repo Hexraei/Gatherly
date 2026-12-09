@@ -3,7 +3,9 @@ import { useEffect, useRef } from "react";
 const typing = (t: EventTarget | null) => t instanceof HTMLElement && (t.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName));
 
 /** 1 to `views` switch views, g then s shares, ? toggles the shortcut list. Ignored while typing or with a modifier held. */
-export function useShortcuts({ inResult, views, canShare, onView, onShare, onHelp }: {
+export function useShortcuts({ enabled, inResult, views, canShare, onView, onShare, onHelp }: {
+  /** Off means no single-key shortcut fires (WCAG 2.1.4). */
+  enabled: boolean;
   inResult: boolean;
   views: number;
   canShare: boolean;
@@ -13,6 +15,7 @@ export function useShortcuts({ inResult, views, canShare, onView, onShare, onHel
 }) {
   const gPressed = useRef(false);
   useEffect(() => {
+    if (!enabled) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey || typing(e.target)) return;
       if (e.key === "?") return onHelp();
@@ -27,5 +30,5 @@ export function useShortcuts({ inResult, views, canShare, onView, onShare, onHel
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [inResult, views, canShare, onView, onShare, onHelp]);
+  }, [enabled, inResult, views, canShare, onView, onShare, onHelp]);
 }
