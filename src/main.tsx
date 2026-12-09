@@ -15,6 +15,7 @@ import "./styles/timeline.css";
 import "./styles/budget.css";
 import "./styles/lists.css";
 import "./styles/trace.css";
+import "./styles/states.css";
 import "./styles/print.css";
 
 createRoot(document.getElementById("root")!).render(

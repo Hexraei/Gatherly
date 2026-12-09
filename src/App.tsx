@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { AlertCircle } from "lucide-react";
 import { PlanError, streamPlan, type Plan, type PlanInputPayload, type PlanResult, type TraceEvent } from "./lib/api";
 import { loadSaved, newId, removeSaved, upsertSaved, type SavedPlan } from "./lib/saved";
 import { encodeShare, fromHash, HASH_KEY } from "./lib/share";
 import { useTheme } from "./lib/theme";
 import LiveLog from "./components/LiveLog";
+import NotFound from "./components/NotFound";
 import Hero from "./components/Hero";
 import PlannerForm from "./components/PlannerForm";
 import ResultShell, { VIEWS, type ViewId } from "./components/ResultShell";
@@ -186,6 +188,7 @@ export default function App() {
   }, [screen, result, copyShare]);
 
   const showResult = screen === "result" && result && input;
+  const unknownPath = !["/", "/index.html"].includes(window.location.pathname);
 
   return (
     <>
@@ -212,6 +215,7 @@ export default function App() {
       {helpOpen && <ShortcutHelp onClose={() => setHelpOpen(false)} />}
 
       <main id="main" className="wrap page">
+        {unknownPath ? <NotFound /> : <>
         {shared && showResult && (
           <p className="banner warn" role="status">
             You are viewing a shared plan. The agent trace is not included in share links, and your edits stay in this browser.
@@ -238,7 +242,7 @@ export default function App() {
             {status === "running" && <LiveLog events={events} running />}
             {status === "error" && (
               <div className="card error-panel" role="alert">
-                <h2 className="h3">The plan did not finish</h2>
+                <h2 className="h3"><AlertCircle size={16} strokeWidth={1.5} aria-hidden="true" /> The plan did not finish</h2>
                 <p>{error}</p>
                 {input && <RetryNotice seconds={retryAfter} onRetry={() => run(input)} />}
               </div>
@@ -251,6 +255,7 @@ export default function App() {
             )}
           </section>
         </div>
+        </>}
       </main>
       <Toasts toasts={toasts} />
     </>

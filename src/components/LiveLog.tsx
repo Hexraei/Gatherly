@@ -54,7 +54,12 @@ export default function LiveLog({ events, running }: { events: TraceEvent[]; run
       </ol>
 
       <div ref={box} className="logbox" role="log" aria-label="Agent log" tabIndex={0}>
-        {events.length === 0 && <p className="mono faint">Starting the agents...</p>}
+        {events.length === 0 && (
+          <>
+            <p className="mono faint">Starting the agents...</p>
+            <div className="skeleton" aria-hidden="true"><span /><span /><span /></div>
+          </>
+        )}
         {events.map((e, i) => {
           const isLast = i === events.length - 1;
           const failed = e.kind === "error";

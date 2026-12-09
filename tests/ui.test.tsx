@@ -276,3 +276,29 @@ describe("agent trace and fix loop", () => {
     expect(screen.getByText(/No agent trace/)).toBeTruthy();
   });
 });
+
+describe("states", () => {
+  it("shows a way home on the 404 page", async () => {
+    const { default: NotFound } = await import("../src/components/NotFound");
+    render(<NotFound />);
+    expect(screen.getByRole("heading", { name: /does not exist/i })).toBeTruthy();
+    expect(screen.getByRole("link", { name: /back to gatherly/i }).getAttribute("href")).toBe("/");
+  });
+
+  it("shows a skeleton before the first agent event arrives", async () => {
+    const { default: LiveLog } = await import("../src/components/LiveLog");
+    Element.prototype.scrollIntoView = vi.fn();
+    const { container } = render(<LiveLog events={[]} running />);
+    expect(container.querySelector(".skeleton")).toBeTruthy();
+    expect(screen.getAllByText("waiting").length).toBe(3);
+  });
+
+  it("offers a retry that waits out a rate limit", async () => {
+    const { default: RetryNotice } = await import("../src/components/RetryNotice");
+    const onRetry = vi.fn();
+    render(<RetryNotice seconds={2} onRetry={onRetry} />);
+    expect(screen.getByText(/try again in 2 seconds/i)).toBeTruthy();
+    const btn = screen.getByRole("button", { name: /try again/i }) as HTMLButtonElement;
+    expect(btn.disabled).toBe(true);
+  });
+});
