@@ -4,6 +4,7 @@ import type { Plan, PlanInputPayload, PlanResult, TraceEvent } from "../lib/api"
 import { setAmount } from "../lib/plan-edit";
 import { planTitle } from "./SavedPlans";
 import BudgetChart from "./BudgetChart";
+import BudgetCut from "./BudgetCut";
 import Checklist from "./Checklist";
 import Overview from "./Overview";
 import Recheck from "./Recheck";
@@ -73,7 +74,8 @@ export default function ResultShell({
       </section>
     ),
     budget: (
-      <section className="card" aria-labelledby="view-heading">
+      <section className="card stack" aria-labelledby="view-heading">
+        <BudgetCut input={input} plan={plan} onApply={onPlanChange} />
         <BudgetChart
           lines={plan.budget} budget={input.budget} guests={input.guests} currency={input.currency}
           editing={editing} onAmount={(i, n) => onPlanChange({ ...plan, budget: setAmount(plan.budget, i, n) })}

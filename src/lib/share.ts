@@ -72,6 +72,7 @@ export const text = (x: unknown, max: number): string | null => (typeof x === "s
 const optText = (x: unknown, max: number): string | undefined | null => (x === undefined ? undefined : typeof x === "string" && x.length <= max && !hasCtrl(x) ? x : null);
 export const whole = (x: unknown, min: number, max: number): number | null => (typeof x === "number" && Number.isInteger(x) && x >= min && x <= max ? x : null);
 export const pick = <T extends string>(x: unknown, set: readonly T[]): T | null => set.find((v) => v === x) ?? null;
+const optWhole = (x: unknown, min: number, max: number): number | undefined | null => (x === undefined ? undefined : whole(x, min, max));
 const matching = (x: unknown, re: RegExp): string | null => (typeof x === "string" && re.test(x) ? x : null);
 const optMatching = (x: unknown, re: RegExp): string | undefined | null => (x === undefined ? undefined : matching(x, re));
 const optBool = (x: unknown): boolean | undefined | null => (x === undefined ? undefined : typeof x === "boolean" ? x : null);
@@ -130,7 +131,9 @@ function parseLine(b: unknown): BudgetLine | null {
   const category = text(b.category, 60);
   const amount = whole(b.amount, 0, 100_000_000);
   const notes = optText(b.notes, 200);
-  return category && amount !== null && notes !== null ? { category, amount, notes } : null;
+  const min = optWhole(b.min, 0, 100_000_000);
+  const target = optWhole(b.target, 0, 100_000_000);
+  return category && amount !== null && notes !== null && min !== null && target !== null ? { category, amount, notes, min, target } : null;
 }
 
 function parseTask(c: unknown): ChecklistItem | null {

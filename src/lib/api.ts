@@ -39,6 +39,9 @@ export interface BudgetLine {
   category: string;
   amount: number;
   notes?: string;
+  /** Optional planning band from the agents: the amount should sit between min and target. */
+  min?: number;
+  target?: number;
 }
 export interface ChecklistItem {
   task: string;
