@@ -101,3 +101,36 @@ validators always run first; the Devil's Advocate adds judgement on top.
 `verdict` is `needs_work` when any critical or major issue remains. `source`
 is `offline_fallback` when the model was unavailable and validators alone
 decided. Identical requests are cached per instance.
+
+## POST /api/budget-rework
+
+Deterministic budget-only re-run (no model call): cuts every non-contingency
+line by `percent`, never below its floor (line `min`, else 70% of current),
+keeps the contingency line untouched and visible, and re-validates the result.
+
+**Request:**
+
+```json
+{
+  "inputs": { "eventType": "birthday", "guests": 100, "budget": 100000, "currency": "INR", "date": "2099-12-31" },
+  "plan": { "summary": "...", "schedule": [...], "budget": [...], "checklist": [...] },
+  "percent": 10
+}
+```
+
+**Errors:** `400 invalid_input`, `405 method_not_allowed`, `413 payload_too_large`,
+`429 rate_limited`.
+
+**Success:** `200 application/json`:
+
+```json
+{
+  "plan": { "summary": "Cut 10% where possible: new total is 82000 INR ...", "budget": [...] },
+  "spare": 18000,
+  "issues": [{"severity":"critical|major|minor","area":"budget","evidence":"...","suggestedFix":"..."}]
+}
+```
+
+`budget` lines may carry optional `min` and `target` integers; the validators
+flag amounts below `min` (major) or above `target` (minor). Identical requests
+are cached per instance.
