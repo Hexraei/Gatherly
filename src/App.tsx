@@ -73,9 +73,19 @@ export default function App() {
   );
 
   const openShared = useCallback(
-    (s: { input: PlanInputPayload; plan: Plan; risks: PlanResult["risks"]; source: PlanResult["source"]; rounds: number }, print: boolean) => {
+    (
+      s: { input: PlanInputPayload; plan: Plan; risks: PlanResult["risks"]; source: PlanResult["source"]; rounds: number },
+      print: boolean,
+    ) => {
       settle();
-      show({ result: { plan: s.plan, trace: [], risks: s.risks, source: s.source, rounds: s.rounds, demoSeeded: false }, original: s.plan, shared: true }, s.input);
+      show(
+        {
+          result: { plan: s.plan, trace: [], risks: s.risks, source: s.source, rounds: s.rounds, demoSeeded: false },
+          original: s.plan,
+          shared: true,
+        },
+        s.input,
+      );
       // ?print=1 opens the run sheet and goes straight to the print dialog.
       if (print) {
         setView("runsheet");
@@ -156,7 +166,9 @@ export default function App() {
 
   return (
     <>
-      <a className="skip" href="#main">Skip to content</a>
+      <a className="skip" href="#main">
+        Skip to content
+      </a>
       <TopBar
         theme={theme}
         onTheme={toggleTheme}
@@ -174,59 +186,70 @@ export default function App() {
           onOpen={openSaved}
           onRemove={(id) => setSaved(removeSaved(id))}
           onClose={() => setSavedOpen(false)}
-          onNew={() => { setSavedOpen(false); setScreen("form"); }}
+          onNew={() => {
+            setSavedOpen(false);
+            setScreen("form");
+          }}
         />
       )}
       {helpOpen && <ShortcutHelp onClose={() => setHelpOpen(false)} enabled={shortcutsOn} onToggle={setShortcutsOn} />}
 
       <main id="main" className="wrap page">
-        {unknownPath ? <NotFound /> : <>
-        {current?.shared && showResult && (
-          <p className="banner warn" role="status">
-            You are viewing a shared plan. The agent trace is not included in share links, and your edits stay in this browser.
-          </p>
-        )}
-
-        {current?.example && showResult && (
-          <p className="banner" role="status">
-            This is a stored example plan. No model was called, so it opened instantly. Generate your own plan from the form.
-          </p>
-        )}
-
-        {showResult && (
-          <ResultShell
-            result={result}
-            input={input}
-            original={current.original}
-            events={result.trace}
-            view={view}
-            onView={setView}
-            onPlanChange={changePlan}
-            onNew={() => setScreen("form")}
-          />
-        )}
-
-        <div hidden={!!showResult} className="home">
-          <Hero onExample={openExample} />
-          <PlannerForm disabled={status === "running"} onSubmit={run} />
-          <section className="work" aria-label="Progress">
-            {status === "running" && <LiveLog events={events} running />}
-            {status === "error" && (
-              <div className="card error-panel" role="alert">
-                <h2 className="h3"><AlertCircle size={16} strokeWidth={1.5} aria-hidden="true" /> The plan did not finish</h2>
-                <p>{error}</p>
-                {input && <RetryNotice seconds={retryAfter} onRetry={() => run(input)} />}
-              </div>
+        {unknownPath ? (
+          <NotFound />
+        ) : (
+          <>
+            {current?.shared && showResult && (
+              <p className="banner warn" role="status">
+                You are viewing a shared plan. The agent trace is not included in share links, and your edits stay in this browser.
+              </p>
             )}
-            {status === "done" && result && (
-              <div className="card">
-                <p>Your plan is ready.</p>
-                <button className="btn primary" onClick={() => setScreen("result")}>Open plan</button>
-              </div>
+
+            {current?.example && showResult && (
+              <p className="banner" role="status">
+                This is a stored example plan. No model was called, so it opened instantly. Generate your own plan from the form.
+              </p>
             )}
-          </section>
-        </div>
-        </>}
+
+            {showResult && (
+              <ResultShell
+                result={result}
+                input={input}
+                original={current.original}
+                events={result.trace}
+                view={view}
+                onView={setView}
+                onPlanChange={changePlan}
+                onNew={() => setScreen("form")}
+              />
+            )}
+
+            <div hidden={!!showResult} className="home">
+              <Hero onExample={openExample} />
+              <PlannerForm disabled={status === "running"} onSubmit={run} />
+              <section className="work" aria-label="Progress">
+                {status === "running" && <LiveLog events={events} running />}
+                {status === "error" && (
+                  <div className="card error-panel" role="alert">
+                    <h2 className="h3">
+                      <AlertCircle size={16} strokeWidth={1.5} aria-hidden="true" /> The plan did not finish
+                    </h2>
+                    <p>{error}</p>
+                    {input && <RetryNotice seconds={retryAfter} onRetry={() => run(input)} />}
+                  </div>
+                )}
+                {status === "done" && result && (
+                  <div className="card">
+                    <p>Your plan is ready.</p>
+                    <button className="btn primary" onClick={() => setScreen("result")}>
+                      Open plan
+                    </button>
+                  </div>
+                )}
+              </section>
+            </div>
+          </>
+        )}
       </main>
       <Toasts toasts={toasts} />
     </>

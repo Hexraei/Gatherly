@@ -7,8 +7,20 @@ import { objections } from "../src/lib/objections";
 
 afterEach(cleanup);
 
-const issue = (severity: Issue["severity"], area: string, evidence = `${area} ${severity}`): Issue => ({ severity, area, evidence, suggestedFix: `fix ${area}` });
-const review = (issues: Issue[], round = 0): TraceEvent => ({ t: 1, agent: "devils_advocate", kind: "issues", message: "m", round, issues });
+const issue = (severity: Issue["severity"], area: string, evidence = `${area} ${severity}`): Issue => ({
+  severity,
+  area,
+  evidence,
+  suggestedFix: `fix ${area}`,
+});
+const review = (issues: Issue[], round = 0): TraceEvent => ({
+  t: 1,
+  agent: "devils_advocate",
+  kind: "issues",
+  message: "m",
+  round,
+  issues,
+});
 
 describe("objections", () => {
   it("marks a blocking issue revised when the next review no longer raises that area", () => {
@@ -18,8 +30,14 @@ describe("objections", () => {
   });
 
   it("keeps it open when the same area is raised again, or when it is in the last review", () => {
-    expect(objections([review([issue("major", "schedule")]), review([issue("major", "schedule")])])[0]).toMatchObject({ status: "open", outcome: "Review 2 still found a blocking schedule issue." });
-    expect(objections([review([issue("major", "schedule")])])[0]).toMatchObject({ status: "open", outcome: "Still open in the final plan." });
+    expect(objections([review([issue("major", "schedule")]), review([issue("major", "schedule")])])[0]).toMatchObject({
+      status: "open",
+      outcome: "Review 2 still found a blocking schedule issue.",
+    });
+    expect(objections([review([issue("major", "schedule")])])[0]).toMatchObject({
+      status: "open",
+      outcome: "Still open in the final plan.",
+    });
   });
 
   it("does not let a minor note in the next review count as the same problem", () => {
@@ -34,7 +52,14 @@ describe("objections", () => {
 
 describe("Objections cards", () => {
   const events = [
-    review([issue("minor", "checklist"), issue("critical", "budget"), issue("major", "schedule"), issue("minor", "schedule"), issue("minor", "budget"), issue("minor", "checklist", "second")]),
+    review([
+      issue("minor", "checklist"),
+      issue("critical", "budget"),
+      issue("major", "schedule"),
+      issue("minor", "schedule"),
+      issue("minor", "budget"),
+      issue("minor", "checklist", "second"),
+    ]),
     review([]),
   ];
 

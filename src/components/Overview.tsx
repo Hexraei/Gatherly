@@ -52,17 +52,31 @@ export default function Overview({ result, input }: { result: PlanResult; input:
         <div className="banner warn" role="status">
           <TriangleAlert size={16} strokeWidth={1.5} aria-hidden="true" />
           <p>
-            <strong>Offline fallback plan.</strong> The AI model was unavailable, so the offline engine built this plan. It
-            runs the same budget and timing checks but is more generic. Review details before booking anyone.
+            <strong>Offline fallback plan.</strong> The AI model was unavailable, so the offline engine built this plan. It runs the same
+            budget and timing checks but is more generic. Review details before booking anyone.
           </p>
         </div>
       )}
 
       <div className="stats">
-        <Stat label="Total budget" value={formatMoney(input.budget, input.currency)} delta={drift === 0 ? "lines add up exactly" : `${formatMoney(Math.abs(drift), input.currency)} ${drift > 0 ? "over" : "under"}`} tone={drift === 0 ? "pass" : "fail"} />
-        <Stat label="Per guest" value={formatMoney(Math.round(input.budget / input.guests), input.currency)} delta={`${input.guests.toLocaleString("en-IN")} guests`} />
+        <Stat
+          label="Total budget"
+          value={formatMoney(input.budget, input.currency)}
+          delta={drift === 0 ? "lines add up exactly" : `${formatMoney(Math.abs(drift), input.currency)} ${drift > 0 ? "over" : "under"}`}
+          tone={drift === 0 ? "pass" : "fail"}
+        />
+        <Stat
+          label="Per guest"
+          value={formatMoney(Math.round(input.budget / input.guests), input.currency)}
+          delta={`${input.guests.toLocaleString("en-IN")} guests`}
+        />
         <Stat label="Timeline span" value={hoursText(span.minutes)} delta={`${span.start} to ${span.end}`} />
-        <Stat label="Risks open" value={String(open)} delta={risks.length === 0 ? "none raised" : `${risks.length} raised in review`} tone={open === 0 ? "pass" : "fail"} />
+        <Stat
+          label="Risks open"
+          value={String(open)}
+          delta={risks.length === 0 ? "none raised" : `${risks.length} raised in review`}
+          tone={open === 0 ? "pass" : "fail"}
+        />
       </div>
 
       <NeedsNow checklist={plan.checklist} risks={risks} />
@@ -78,7 +92,11 @@ export default function Overview({ result, input }: { result: PlanResult; input:
             <CalendarPlus size={16} strokeWidth={1.5} aria-hidden="true" /> Add to calendar (.ics)
           </button>
           <button className="btn" onClick={copyText}>
-            {copied ? <Check size={16} strokeWidth={1.5} aria-hidden="true" /> : <Clipboard size={16} strokeWidth={1.5} aria-hidden="true" />}
+            {copied ? (
+              <Check size={16} strokeWidth={1.5} aria-hidden="true" />
+            ) : (
+              <Clipboard size={16} strokeWidth={1.5} aria-hidden="true" />
+            )}
             {copied ? "Copied" : "Copy as text"}
           </button>
           <button className="btn" onClick={() => download("event-plan.txt", toText(plan, input, risks), "text/plain")}>
@@ -92,7 +110,9 @@ export default function Overview({ result, input }: { result: PlanResult; input:
         <ol className="decisions">
           {decisions.map((d, i) => (
             <li key={i}>
-              <span className="idx mono" aria-hidden="true">{i + 1}</span>
+              <span className="idx mono" aria-hidden="true">
+                {i + 1}
+              </span>
               <p>{d}</p>
             </li>
           ))}

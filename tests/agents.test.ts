@@ -29,13 +29,14 @@ describe("callModel", () => {
   it("aborts a hung request at the timeout", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn((_url: string, init?: RequestInit) => new Promise((_res, rej) => {
-        init?.signal?.addEventListener("abort", () => rej(new DOMException("aborted", "AbortError")));
-      })),
+      vi.fn(
+        (_url: string, init?: RequestInit) =>
+          new Promise((_res, rej) => {
+            init?.signal?.addEventListener("abort", () => rej(new DOMException("aborted", "AbortError")));
+          }),
+      ),
     );
-    await expect(
-      callModel("x", "steps", { apiKeys: ["k"], timeoutMs: 25, retries: 0 }),
-    ).rejects.toThrow();
+    await expect(callModel("x", "steps", { apiKeys: ["k"], timeoutMs: 25, retries: 0 })).rejects.toThrow();
   }, 3000);
 
   it("fails over to the second key on rate limiting", async () => {
@@ -56,7 +57,10 @@ describe("callModel", () => {
   }, 10000);
 
   it("maps non-429 http errors to a ModelError without leaking to clients", async () => {
-    vi.stubGlobal("fetch", vi.fn(() => Promise.resolve(new Response("nope", { status: 500 }))));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => Promise.resolve(new Response("nope", { status: 500 }))),
+    );
     await expect(callModel("x", "steps", { apiKeys: ["k"], retries: 0 })).rejects.toThrow(ModelError);
   });
 });

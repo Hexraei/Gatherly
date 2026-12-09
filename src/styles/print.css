@@ -1,16 +1,84 @@
-@page { margin: 16mm; size: A4; @bottom-center { content: "Page " counter(page) " of " counter(pages); font: 10pt sans-serif; color: #555; } }
+@page {
+  margin: 16mm;
+  size: A4;
+  @bottom-center {
+    content: "Page " counter(page) " of " counter(pages);
+    font: 10pt sans-serif;
+    color: #555;
+  }
+}
 @media print {
-  :root, :root[data-theme="dark"] { color-scheme: light; --bg: #fff; --surface: #fff; --surface-2: #fff; --text: #000; --muted: #333; --faint: #555; --border: #bbb; --border-strong: #888; }
-  body { background: #fff; color: #000; font: 12pt/1.4 var(--font-ui); }
-  .topbar, .sidenav, .result-head, .toasts, .popover, .skip, .banner, .no-print, .view-heading, .recheck, .hero, .home { display: none !important; }
-  .wrap, .page { max-width: none; padding: 0; }
-  .result { display: block; }
-  .card { border: 0; padding: 0; background: #fff; break-inside: avoid; }
-  .runsheet { padding: 0; }
-  .rs-title { font-size: 20pt; }
-  .rs-table td, .rs-table th { padding-top: 5pt; padding-bottom: 5pt; border-color: #999; }
-  .rs-table tr { break-inside: avoid; }
-  .rs-foot { margin-top: 18pt; }
-  .tl-card, .stat, .shift, .icon-btn { break-inside: avoid; }
-  .shift, .icon-btn { display: none !important; }
+  :root,
+  :root[data-theme="dark"] {
+    color-scheme: light;
+    --bg: #fff;
+    --surface: #fff;
+    --surface-2: #fff;
+    --text: #000;
+    --muted: #333;
+    --faint: #555;
+    --border: #bbb;
+    --border-strong: #888;
+  }
+  body {
+    background: #fff;
+    color: #000;
+    font: 12pt/1.4 var(--font-ui);
+  }
+  .topbar,
+  .sidenav,
+  .result-head,
+  .toasts,
+  .popover,
+  .skip,
+  .banner,
+  .no-print,
+  .view-heading,
+  .recheck,
+  .hero,
+  .home {
+    display: none !important;
+  }
+  .wrap,
+  .page {
+    max-width: none;
+    padding: 0;
+  }
+  .result {
+    display: block;
+  }
+  .card {
+    border: 0;
+    padding: 0;
+    background: #fff;
+    break-inside: avoid;
+  }
+  .runsheet {
+    padding: 0;
+  }
+  .rs-title {
+    font-size: 20pt;
+  }
+  .rs-table td,
+  .rs-table th {
+    padding-top: 5pt;
+    padding-bottom: 5pt;
+    border-color: #999;
+  }
+  .rs-table tr {
+    break-inside: avoid;
+  }
+  .rs-foot {
+    margin-top: 18pt;
+  }
+  .tl-card,
+  .stat,
+  .shift,
+  .icon-btn {
+    break-inside: avoid;
+  }
+  .shift,
+  .icon-btn {
+    display: none !important;
+  }
 }

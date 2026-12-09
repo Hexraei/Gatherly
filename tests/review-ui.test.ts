@@ -42,9 +42,20 @@ describe("askReview", () => {
   });
 
   it("explains validation details, and falls back to a default message on an unreadable body", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, json: async () => ({ details: [{ path: "budget", message: "must be positive" }] }) }));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({ ok: false, json: async () => ({ details: [{ path: "budget", message: "must be positive" }] }) }),
+    );
     await expect(askReview(input, plan)).rejects.toThrow(/not valid: must be positive/);
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, json: async () => { throw new Error("bad json"); } }));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: false,
+        json: async () => {
+          throw new Error("bad json");
+        },
+      }),
+    );
     await expect(askReview(input, plan)).rejects.toThrow(/re-check failed/i);
   });
 });
@@ -63,7 +74,9 @@ describe("reviewSummary", () => {
   });
   it("names the areas that were sent back and whether risks remain", () => {
     const trace = [ev([issue("critical", "budget"), issue("major", "schedule"), issue("minor", "checklist")])];
-    expect(reviewSummary({ ...base, trace, rounds: 2 })).toMatch(/2 blocking issues in the budget and schedule\. .*2 rounds and the final plan passed/);
+    expect(reviewSummary({ ...base, trace, rounds: 2 })).toMatch(
+      /2 blocking issues in the budget and schedule\. .*2 rounds and the final plan passed/,
+    );
     const open = reviewSummary({ ...base, trace: [ev([issue("critical", "budget")])], rounds: 1, risks: [issue("major", "budget")] });
     expect(open).toMatch(/1 issue remain open/);
     expect(open).toMatch(/1 blocking issue in the budget\./);

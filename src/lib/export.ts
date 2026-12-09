@@ -1,7 +1,6 @@
 import type { ChecklistItem, Plan, PlanInputPayload } from "./api";
 import { CURRENCY_SYMBOLS } from "./limits";
 
-
 export function currencySymbol(code: string): string {
   return CURRENCY_SYMBOLS[code] ?? code + " ";
 }
@@ -11,7 +10,11 @@ export function formatMoney(amount: number, currency: string): string {
 }
 
 function icsEscape(s: string): string {
-  return s.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r\n?|\n/g, "\\n");
+  return s
+    .replace(/\\/g, "\\\\")
+    .replace(/;/g, "\\;")
+    .replace(/,/g, "\\,")
+    .replace(/\r\n?|\n/g, "\\n");
 }
 
 export function toICS(plan: Plan, input: PlanInputPayload): string {
@@ -43,15 +46,19 @@ export function toText(plan: Plan, input: PlanInputPayload, risks: { severity: s
     ...plan.schedule.map((s) => `  ${s.start}-${s.end}  ${s.title} (${s.owner})`),
     "",
     "BUDGET",
-    ...plan.budget.map((b) => `  ${b.category}: ${formatMoney(b.amount, input.currency)} (${Math.round((b.amount / input.budget) * 100)}%)`),
+    ...plan.budget.map(
+      (b) => `  ${b.category}: ${formatMoney(b.amount, input.currency)} (${Math.round((b.amount / input.budget) * 100)}%)`,
+    ),
     `  Per guest: ${formatMoney(Math.round(input.budget / input.guests), input.currency)}`,
     "",
     "CHECKLIST",
-    ...(["before", "day_of", "after"] as const).map((phase) => {
-      const items = plan.checklist.filter((c: ChecklistItem) => c.phase === phase);
-      if (!items.length) return "";
-      return `  ${phase.replace("_", " ").toUpperCase()}\n${items.map((c) => `    [${c.done ? "x" : " "}] ${c.task} - due ${c.due} (${c.priority})`).join("\n")}`;
-    }).filter(Boolean),
+    ...(["before", "day_of", "after"] as const)
+      .map((phase) => {
+        const items = plan.checklist.filter((c: ChecklistItem) => c.phase === phase);
+        if (!items.length) return "";
+        return `  ${phase.replace("_", " ").toUpperCase()}\n${items.map((c) => `    [${c.done ? "x" : " "}] ${c.task} - due ${c.due} (${c.priority})`).join("\n")}`;
+      })
+      .filter(Boolean),
   ];
   if (risks.length) {
     lines.push("", "RESIDUAL RISKS", ...risks.map((r) => `  [${r.severity}] ${r.evidence}`));

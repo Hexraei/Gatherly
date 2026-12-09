@@ -12,7 +12,11 @@ export default function RetryNotice({ seconds, onRetry }: { seconds?: number; on
 
   return (
     <>
-      {left > 0 && <p className="muted">You can try again in {left} second{left === 1 ? "" : "s"}.</p>}
+      {left > 0 && (
+        <p className="muted">
+          You can try again in {left} second{left === 1 ? "" : "s"}.
+        </p>
+      )}
       <button className="btn" onClick={onRetry} disabled={left > 0}>
         <RotateCw size={16} aria-hidden="true" /> Try again
       </button>

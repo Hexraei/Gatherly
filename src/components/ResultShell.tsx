@@ -57,9 +57,13 @@ export default function ResultShell({
   }, [view]);
 
   const badge = (id: ViewId): ReactNode =>
-    id === "checklist" ? <span className="count mono">{doneCount}/{plan.checklist.length}</span>
-    : id === "risks" && risks.length ? <span className="count mono">{risks.length}</span>
-    : null;
+    id === "checklist" ? (
+      <span className="count mono">
+        {doneCount}/{plan.checklist.length}
+      </span>
+    ) : id === "risks" && risks.length ? (
+      <span className="count mono">{risks.length}</span>
+    ) : null;
 
   const body: Record<ViewId, ReactNode> = {
     plan: <Overview result={result} input={input} />,
@@ -70,15 +74,25 @@ export default function ResultShell({
             <ClipboardList size={16} strokeWidth={1.5} aria-hidden="true" /> Open run sheet
           </button>
         </div>
-        <Timeline schedule={plan.schedule} date={input.date} venueType={input.venueType} editing={editing} onChange={(schedule) => onPlanChange({ ...plan, schedule })} />
+        <Timeline
+          schedule={plan.schedule}
+          date={input.date}
+          venueType={input.venueType}
+          editing={editing}
+          onChange={(schedule) => onPlanChange({ ...plan, schedule })}
+        />
       </section>
     ),
     budget: (
       <section className="card stack" aria-labelledby="view-heading">
         <BudgetCut input={input} plan={plan} onApply={onPlanChange} />
         <BudgetChart
-          lines={plan.budget} budget={input.budget} guests={input.guests} currency={input.currency}
-          editing={editing} onAmount={(i, n) => onPlanChange({ ...plan, budget: setAmount(plan.budget, i, n) })}
+          lines={plan.budget}
+          budget={input.budget}
+          guests={input.guests}
+          currency={input.currency}
+          editing={editing}
+          onAmount={(i, n) => onPlanChange({ ...plan, budget: setAmount(plan.budget, i, n) })}
         />
       </section>
     ),
@@ -93,7 +107,13 @@ export default function ResultShell({
     <div className="result">
       <nav className="sidenav" aria-label="Plan sections">
         {VIEWS.map(({ id, label, Icon }, i) => (
-          <button key={id} className="navitem" aria-current={view === id || (id === "timeline" && view === "runsheet") ? "page" : undefined} onClick={() => onView(id)} aria-keyshortcuts={String(i + 1)}>
+          <button
+            key={id}
+            className="navitem"
+            aria-current={view === id || (id === "timeline" && view === "runsheet") ? "page" : undefined}
+            onClick={() => onView(id)}
+            aria-keyshortcuts={String(i + 1)}
+          >
             <Icon size={16} strokeWidth={1.5} aria-hidden="true" />
             <span>{label}</span>
             {badge(id)}
@@ -108,17 +128,25 @@ export default function ResultShell({
             <p className="muted clamp">{firstSentence(plan.summary)}</p>
           </div>
           <div className="result-actions">
-            {fallback ? <span className="pill warn">Offline plan</span> : <span className={`pill ${open === 0 ? "pass" : "warn"}`}>{open === 0 ? "Passed review" : "Needs work"}</span>}
+            {fallback ? (
+              <span className="pill warn">Offline plan</span>
+            ) : (
+              <span className={`pill ${open === 0 ? "pass" : "warn"}`}>{open === 0 ? "Passed review" : "Needs work"}</span>
+            )}
             <button className="btn" aria-pressed={editing} onClick={() => setEditing((v) => !v)}>
               <Pencil size={16} strokeWidth={1.5} aria-hidden="true" /> {editing ? "Done editing" : "Edit plan"}
             </button>
-            <button className="btn ghost" onClick={onNew}><Plus size={16} strokeWidth={1.5} aria-hidden="true" /> New plan</button>
+            <button className="btn ghost" onClick={onNew}>
+              <Plus size={16} strokeWidth={1.5} aria-hidden="true" /> New plan
+            </button>
           </div>
         </div>
 
         {(editing || dirty) && <Recheck input={input} plan={plan} dirty={dirty} />}
 
-        <h2 id="view-heading" className="view-heading" tabIndex={-1}>{current.label}</h2>
+        <h2 id="view-heading" className="view-heading" tabIndex={-1}>
+          {current.label}
+        </h2>
         {body[view]}
       </div>
     </div>

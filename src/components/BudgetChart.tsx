@@ -26,14 +26,21 @@ export default function BudgetChart({
   const drift = total - budget;
   const perGuest = guests > 0 ? Math.round(budget / guests) : 0;
   const money = (n: number) => formatMoney(n, currency);
-  const status = drift === 0 ? { cls: "pass", text: "On budget" } : drift > 0 ? { cls: "fail", text: `${money(drift)} over` } : { cls: "warn", text: `${money(-drift)} under` };
+  const status =
+    drift === 0
+      ? { cls: "pass", text: "On budget" }
+      : drift > 0
+        ? { cls: "fail", text: `${money(drift)} over` }
+        : { cls: "warn", text: `${money(-drift)} under` };
 
   return (
     <div className="budget">
       <BudgetFloor budget={budget} guests={guests} currency={currency} />
       <div className="stackbar" aria-hidden="true">
         {lines.map((l, i) =>
-          l.amount > 0 ? <span key={i} style={{ width: `${(l.amount / (total || 1)) * 100}%`, background: STEPS[i % STEPS.length] }} /> : null,
+          l.amount > 0 ? (
+            <span key={i} style={{ width: `${(l.amount / (total || 1)) * 100}%`, background: STEPS[i % STEPS.length] }} />
+          ) : null,
         )}
       </div>
 
@@ -42,9 +49,15 @@ export default function BudgetChart({
         <thead>
           <tr>
             <th scope="col">Category</th>
-            <th scope="col" className="bcol-bar"><span className="sr-only">Share of budget</span></th>
-            <th scope="col" className="num-col">Planned</th>
-            <th scope="col" className="num-col bcol-pct">Share</th>
+            <th scope="col" className="bcol-bar">
+              <span className="sr-only">Share of budget</span>
+            </th>
+            <th scope="col" className="num-col">
+              Planned
+            </th>
+            <th scope="col" className="num-col bcol-pct">
+              Share
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -60,11 +73,22 @@ export default function BudgetChart({
                   </span>
                 </th>
                 <td className="bcol-bar">
-                  <span className={`track`} aria-hidden="true"><span className={`fill is-${tone(ratio)}`} style={{ width: `${Math.min(100, ratio * 100)}%` }} /></span>
+                  <span className={`track`} aria-hidden="true">
+                    <span className={`fill is-${tone(ratio)}`} style={{ width: `${Math.min(100, ratio * 100)}%` }} />
+                  </span>
                 </td>
                 <td className="num-col">
                   {editing && onAmount ? (
-                    <input className="amt-input mono" type="number" inputMode="numeric" min={0} step={1} aria-label={`${l.category} amount`} value={l.amount} onChange={(e) => onAmount(i, e.target.valueAsNumber)} />
+                    <input
+                      className="amt-input mono"
+                      type="number"
+                      inputMode="numeric"
+                      min={0}
+                      step={1}
+                      aria-label={`${l.category} amount`}
+                      value={l.amount}
+                      onChange={(e) => onAmount(i, e.target.valueAsNumber)}
+                    />
                   ) : (
                     <span className="mono">{money(l.amount)}</span>
                   )}
@@ -78,7 +102,12 @@ export default function BudgetChart({
           <tr>
             <th scope="row">Total</th>
             <td className="bcol-bar">
-              <span className="track" aria-hidden="true"><span className={`fill is-${tone(budget > 0 ? total / budget : 0)}`} style={{ width: `${Math.min(100, budget > 0 ? (total / budget) * 100 : 0)}%` }} /></span>
+              <span className="track" aria-hidden="true">
+                <span
+                  className={`fill is-${tone(budget > 0 ? total / budget : 0)}`}
+                  style={{ width: `${Math.min(100, budget > 0 ? (total / budget) * 100 : 0)}%` }}
+                />
+              </span>
             </td>
             <td className="num-col mono">{money(total)}</td>
             <td className="num-col bcol-pct mono muted">100%</td>

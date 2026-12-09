@@ -58,22 +58,56 @@ export interface TNode {
 export function buildTree(events: TraceEvent[]): TNode {
   const dur = eventDurations(events);
   const begin = (i: number) => (i === 0 ? 0 : events[i - 1].t);
-  const root: TNode = { id: "run", type: "run", label: "Plan run", start: 0, ms: events.length ? events[events.length - 1].t : 0, children: [] };
+  const root: TNode = {
+    id: "run",
+    type: "run",
+    label: "Plan run",
+    start: 0,
+    ms: events.length ? events[events.length - 1].t : 0,
+    children: [],
+  };
 
   let round: TNode | undefined;
   let span: TNode | undefined;
   events.forEach((e, i) => {
     const r = e.round ?? 0;
     if (!round || round.round !== r) {
-      round = { id: `r${r}`, type: "round", label: r === 0 ? "First draft and review" : `Fix round ${r}`, round: r, start: begin(i), ms: 0, children: [] };
+      round = {
+        id: `r${r}`,
+        type: "round",
+        label: r === 0 ? "First draft and review" : `Fix round ${r}`,
+        round: r,
+        start: begin(i),
+        ms: 0,
+        children: [],
+      };
       root.children.push(round);
       span = undefined;
     }
     if (!span || span.agent !== e.agent) {
-      span = { id: `${round.id}-s${round.children.length}`, type: "span", label: AGENTS[e.agent]?.name ?? e.agent, agent: e.agent, round: r, start: begin(i), ms: 0, children: [] };
+      span = {
+        id: `${round.id}-s${round.children.length}`,
+        type: "span",
+        label: AGENTS[e.agent]?.name ?? e.agent,
+        agent: e.agent,
+        round: r,
+        start: begin(i),
+        ms: 0,
+        children: [],
+      };
       round.children.push(span);
     }
-    span.children.push({ id: `${span.id}-e${i}`, type: "event", label: e.message, agent: e.agent, round: r, start: begin(i), ms: dur[i], children: [], event: e });
+    span.children.push({
+      id: `${span.id}-e${i}`,
+      type: "event",
+      label: e.message,
+      agent: e.agent,
+      round: r,
+      start: begin(i),
+      ms: dur[i],
+      children: [],
+      event: e,
+    });
     span.ms += dur[i];
     round.ms += dur[i];
   });
@@ -107,6 +141,12 @@ export function reviews(events: TraceEvent[]): Review[] {
       const issues = e.issues ?? [];
       const blocking = issues.filter((i) => i.severity !== "minor").length;
       const round = e.round ?? 0;
-      return { round, issues: issues.length, blocking, verdict: blocking > 0 ? "needs_work" : "pass", reworked: events.some((x) => x.kind === "rework" && x.round === round + 1) };
+      return {
+        round,
+        issues: issues.length,
+        blocking,
+        verdict: blocking > 0 ? "needs_work" : "pass",
+        reworked: events.some((x) => x.kind === "rework" && x.round === round + 1),
+      };
     });
 }

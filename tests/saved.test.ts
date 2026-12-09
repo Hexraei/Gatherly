@@ -14,7 +14,10 @@ const entry = (id: string, at = 1): SavedPlan => ({
       checklist: [{ task: "Book", phase: "before", due: "2029-12-30", priority: "high", category: "venue" }],
     },
     trace: [{ t: 5, agent: "mastermind", kind: "start", message: "hi" }],
-    risks: [], source: "gemini", rounds: 0, demoSeeded: false,
+    risks: [],
+    source: "gemini",
+    rounds: 0,
+    demoSeeded: false,
   },
 });
 
@@ -62,7 +65,12 @@ describe("saved trace hygiene", () => {
         ...e.result,
         trace: [
           {
-            t: 5, agent: "devils_advocate", kind: "issues", message: "m", round: 2, extra: "<img onerror=x>",
+            t: 5,
+            agent: "devils_advocate",
+            kind: "issues",
+            message: "m",
+            round: 2,
+            extra: "<img onerror=x>",
             issues: [{ severity: "major", area: "budget", evidence: "e", suggestedFix: "f" }, { severity: "bogus" }, "nope"],
             findings: [{ code: "C", severity: "high", area: "a", message: "msg" }, { code: 1 }],
           },
@@ -75,7 +83,11 @@ describe("saved trace hygiene", () => {
     const trace = loadSaved()[0].result.trace;
     expect(trace.length).toBe(1);
     expect(trace[0]).toEqual({
-      t: 5, agent: "devils_advocate", kind: "issues", message: "m", round: 2,
+      t: 5,
+      agent: "devils_advocate",
+      kind: "issues",
+      message: "m",
+      round: 2,
       issues: [{ severity: "major", area: "budget", evidence: "e", suggestedFix: "f" }],
       findings: [{ code: "C", severity: "high", area: "a", message: "msg" }],
     });

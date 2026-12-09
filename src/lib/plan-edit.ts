@@ -7,8 +7,7 @@ export const toMinutes = (hhmm: string): number => {
   return h * 60 + m;
 };
 
-export const toHHMM = (min: number): string =>
-  `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
+export const toHHMM = (min: number): string => `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
 
 /** Move one slot by `delta` minutes, keeping its length and staying inside the same day. */
 export function shiftSlot(schedule: ScheduleItem[], index: number, delta: number): ScheduleItem[] {
@@ -39,8 +38,7 @@ export function setAmount(lines: BudgetLine[], index: number, amount: number): B
 }
 
 /** Positive when the lines add up to more than the budget. */
-export const budgetDrift = (lines: BudgetLine[], budget: number): number =>
-  lines.reduce((a, l) => a + l.amount, 0) - budget;
+export const budgetDrift = (lines: BudgetLine[], budget: number): number => lines.reduce((a, l) => a + l.amount, 0) - budget;
 
 export function removeAt<T>(items: T[], index: number): T[] {
   return items.length > 1 ? items.filter((_, i) => i !== index) : items;

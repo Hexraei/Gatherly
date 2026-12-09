@@ -42,7 +42,8 @@ export default function Recheck({ input, plan, dirty }: { input: PlanInputPayloa
       </p>
       <div>
         <button type="button" className="btn primary" onClick={run} disabled={busy}>
-          <Scale size={16} strokeWidth={1.5} aria-hidden="true" /> {busy ? "Devil's Advocate is checking" : "Ask the Devil's Advocate to re-check"}
+          <Scale size={16} strokeWidth={1.5} aria-hidden="true" />{" "}
+          {busy ? "Devil's Advocate is checking" : "Ask the Devil's Advocate to re-check"}
         </button>
       </div>
 
@@ -56,7 +57,11 @@ export default function Recheck({ input, plan, dirty }: { input: PlanInputPayloa
         {res && (
           <div className={`verdict ${pass ? "is-pass" : "is-fail"}`}>
             <h3 tabIndex={-1} ref={headingRef}>
-              {pass ? <CheckCircle2 size={16} strokeWidth={1.5} aria-hidden="true" /> : <ShieldAlert size={16} strokeWidth={1.5} aria-hidden="true" />}{" "}
+              {pass ? (
+                <CheckCircle2 size={16} strokeWidth={1.5} aria-hidden="true" />
+              ) : (
+                <ShieldAlert size={16} strokeWidth={1.5} aria-hidden="true" />
+              )}{" "}
               {pass ? "Passed the re-check" : "Needs more work"}
               {res.data.source === "offline_fallback" && <span className="pill neutral">Automatic checks only</span>}
             </h3>
@@ -65,7 +70,9 @@ export default function Recheck({ input, plan, dirty }: { input: PlanInputPayloa
               <p>No issues found.</p>
             ) : (
               <ul className="risk-list">
-                {res.data.issues.map((x, i) => <RiskCard key={i} risk={x} />)}
+                {res.data.issues.map((x, i) => (
+                  <RiskCard key={i} risk={x} />
+                ))}
               </ul>
             )}
           </div>

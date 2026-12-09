@@ -8,14 +8,27 @@ import { needsNow } from "../src/lib/needs-now";
 
 afterEach(cleanup);
 
-const task = (t: string, due: string, priority: ChecklistItem["priority"], done = false): ChecklistItem => ({ task: t, phase: "before", due, priority, category: "x", done });
+const task = (t: string, due: string, priority: ChecklistItem["priority"], done = false): ChecklistItem => ({
+  task: t,
+  phase: "before",
+  due,
+  priority,
+  category: "x",
+  done,
+});
 const risk = (severity: Issue["severity"]): Issue => ({ severity, area: "budget", evidence: `budget ${severity}`, suggestedFix: "f" });
 const TODAY = "2030-01-10";
 
 describe("needsNow", () => {
   it("puts open blocking issues first, then tasks by due date and priority, and skips done work and minor notes", () => {
     const list = needsNow(
-      [task("Later", "2030-01-20", "high"), task("Overdue", "2030-01-08", "low"), task("Done", "2030-01-01", "high", true), task("Same day high", "2030-01-12", "high"), task("Same day low", "2030-01-12", "low")],
+      [
+        task("Later", "2030-01-20", "high"),
+        task("Overdue", "2030-01-08", "low"),
+        task("Done", "2030-01-01", "high", true),
+        task("Same day high", "2030-01-12", "high"),
+        task("Same day low", "2030-01-12", "low"),
+      ],
       [risk("minor"), risk("critical")],
       TODAY,
     );

@@ -4,7 +4,10 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import type { PlanResult } from "../src/lib/api";
 
 const streamPlan = vi.fn();
-vi.mock("../src/lib/api", async (orig) => ({ ...(await orig<typeof import("../src/lib/api")>()), streamPlan: (...a: unknown[]) => streamPlan(...a) }));
+vi.mock("../src/lib/api", async (orig) => ({
+  ...(await orig<typeof import("../src/lib/api")>()),
+  streamPlan: (...a: unknown[]) => streamPlan(...a),
+}));
 
 import App from "../src/App";
 import { PlanError } from "../src/lib/api";
@@ -27,7 +30,14 @@ beforeEach(() => {
   localStorage.clear();
   window.history.replaceState(null, "", "/");
   // Reduced motion shows events instantly instead of pacing them with timers.
-  vi.stubGlobal("matchMedia", (q: string) => ({ matches: q.includes("reduce"), media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} }));
+  vi.stubGlobal("matchMedia", (q: string) => ({
+    matches: q.includes("reduce"),
+    media: q,
+    addEventListener() {},
+    removeEventListener() {},
+    addListener() {},
+    removeListener() {},
+  }));
   Element.prototype.scrollIntoView = vi.fn();
 });
 afterEach(() => {

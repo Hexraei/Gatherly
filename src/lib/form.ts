@@ -57,8 +57,10 @@ export function validate(v: FormValues, today = localDate()): FormErrors {
   const guests = Number(v.guests);
   if (!v.date) errors.date = "Pick a date.";
   else if (v.date < today) errors.date = "The date cannot be in the past.";
-  if (!Number.isInteger(budget) || budget < BUDGET_MIN || budget > BUDGET_MAX) errors.budget = `Enter a whole number from ${grouped(BUDGET_MIN)} to ${grouped(BUDGET_MAX)}.`;
-  if (!Number.isInteger(guests) || guests < GUESTS_MIN || guests > GUESTS_MAX) errors.guests = `Guests must be a whole number from ${GUESTS_MIN} to ${GUESTS_MAX}.`;
+  if (!Number.isInteger(budget) || budget < BUDGET_MIN || budget > BUDGET_MAX)
+    errors.budget = `Enter a whole number from ${grouped(BUDGET_MIN)} to ${grouped(BUDGET_MAX)}.`;
+  if (!Number.isInteger(guests) || guests < GUESTS_MIN || guests > GUESTS_MAX)
+    errors.guests = `Guests must be a whole number from ${GUESTS_MIN} to ${GUESTS_MAX}.`;
   if (v.eventType === "other" && !v.eventTypeOther.trim()) errors.eventTypeOther = "Name the event type.";
   return errors;
 }

@@ -71,7 +71,15 @@ const payload: PlanInputPayload = { eventType: "birthday", date: "2030-01-01", b
 describe("streamPlan", () => {
   it("reassembles lines split across chunks and returns the result", async () => {
     const ev = JSON.stringify({ agent: "mastermind", kind: "start", message: "hi", t: 1 });
-    const res = JSON.stringify({ type: "result", plan: { summary: "s", schedule: [], budget: [], checklist: [] }, trace: [], risks: [], source: "gemini", rounds: 0, demoSeeded: false });
+    const res = JSON.stringify({
+      type: "result",
+      plan: { summary: "s", schedule: [], budget: [], checklist: [] },
+      trace: [],
+      risks: [],
+      source: "gemini",
+      rounds: 0,
+      demoSeeded: false,
+    });
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(ndjsonResponse([ev.slice(0, 10), ev.slice(10) + "\n" + res + "\n"])));
     const seen: string[] = [];
     const out = await streamPlan(payload, (e) => seen.push(e.message));
@@ -115,7 +123,10 @@ describe("streamPlan failures and cancellation", () => {
   });
 
   it("joins validation details for the plan endpoint", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({ details: [{ message: "a" }, { message: "b" }] }), { status: 400 })));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(new Response(JSON.stringify({ details: [{ message: "a" }, { message: "b" }] }), { status: 400 })),
+    );
     const err = await streamPlan(payload, () => {}).catch((e: unknown) => e);
     expect((err as PlanError).message).toBe("a b");
   });
@@ -126,7 +137,10 @@ describe("editing and re-check", () => {
   const plan = {
     summary: "s",
     schedule: [{ start: "10:00", end: "11:00", title: "Party", owner: "Host" }],
-    budget: [{ category: "Venue", amount: 600 }, { category: "Food", amount: 400 }],
+    budget: [
+      { category: "Venue", amount: 600 },
+      { category: "Food", amount: 400 },
+    ],
     checklist: [{ task: "Book venue", phase: "before" as const, due: "2029-12-30", priority: "high" as const, category: "venue" }],
   };
   const result = { plan, trace: [], risks: [], source: "gemini" as const, rounds: 0, demoSeeded: false };
@@ -134,7 +148,18 @@ describe("editing and re-check", () => {
   it("reports an edited amount and warns when the budget drifts", async () => {
     const { default: ResultShell } = await import("../src/components/ResultShell");
     const onPlanChange = vi.fn();
-    render(<ResultShell result={result} input={input} original={plan} events={[]} view="budget" onView={() => {}} onPlanChange={onPlanChange} onNew={() => {}} />);
+    render(
+      <ResultShell
+        result={result}
+        input={input}
+        original={plan}
+        events={[]}
+        view="budget"
+        onView={() => {}}
+        onPlanChange={onPlanChange}
+        onNew={() => {}}
+      />,
+    );
     fireEvent.click(screen.getByRole("button", { name: /edit plan/i }));
     fireEvent.change(screen.getByLabelText("Venue amount"), { target: { value: "700" } });
     expect(onPlanChange.mock.calls[0][0].budget[0].amount).toBe(700);
@@ -142,8 +167,25 @@ describe("editing and re-check", () => {
 
   it("shows the over-budget warning for drifted lines", async () => {
     const { default: ResultShell } = await import("../src/components/ResultShell");
-    const drifted = { ...plan, budget: [{ category: "Venue", amount: 800 }, { category: "Food", amount: 400 }] };
-    render(<ResultShell result={{ ...result, plan: drifted }} input={input} original={plan} events={[]} view="budget" onView={() => {}} onPlanChange={() => {}} onNew={() => {}} />);
+    const drifted = {
+      ...plan,
+      budget: [
+        { category: "Venue", amount: 800 },
+        { category: "Food", amount: 400 },
+      ],
+    };
+    render(
+      <ResultShell
+        result={{ ...result, plan: drifted }}
+        input={input}
+        original={plan}
+        events={[]}
+        view="budget"
+        onView={() => {}}
+        onPlanChange={() => {}}
+        onNew={() => {}}
+      />,
+    );
     expect(screen.getByRole("status").textContent).toMatch(/200.*over/);
     expect(screen.getByRole("status").textContent).toMatch(/Total.*1,200.*of.*1,000/);
   });
@@ -151,7 +193,13 @@ describe("editing and re-check", () => {
   it("posts the edited plan to /api/review and shows the verdict", async () => {
     const { default: Recheck } = await import("../src/components/Recheck");
     const fetchMock = vi.fn().mockResolvedValue(
-      new Response(JSON.stringify({ issues: [{ severity: "major", area: "budget", evidence: "Over by 200", suggestedFix: "Cut decor" }], verdict: "needs_work", source: "gemini" })),
+      new Response(
+        JSON.stringify({
+          issues: [{ severity: "major", area: "budget", evidence: "Over by 200", suggestedFix: "Cut decor" }],
+          verdict: "needs_work",
+          source: "gemini",
+        }),
+      ),
     );
     vi.stubGlobal("fetch", fetchMock);
     render(<Recheck input={{ ...input, demoMode: true }} plan={{ ...plan, checklist: [{ ...plan.checklist[0], done: true }] }} dirty />);
@@ -170,7 +218,13 @@ describe("LiveLog", () => {
     Element.prototype.scrollIntoView = vi.fn(); // jsdom does not implement it
     const events = [
       { t: 1200, agent: "mastermind" as const, kind: "plan", message: "Plan ready" },
-      { t: 4200, agent: "devils_advocate" as const, kind: "issues", message: "Round 1: 1 issue", issues: [{ severity: "critical" as const, area: "budget", evidence: "4,500 over", suggestedFix: "Cut decor" }] },
+      {
+        t: 4200,
+        agent: "devils_advocate" as const,
+        kind: "issues",
+        message: "Round 1: 1 issue",
+        issues: [{ severity: "critical" as const, area: "budget", evidence: "4,500 over", suggestedFix: "Cut decor" }],
+      },
     ];
     render(<LiveLog events={events} running />);
     expect(screen.getByText("+1.2s")).toBeTruthy();
@@ -183,7 +237,14 @@ describe("LiveLog", () => {
 });
 
 describe("run sheet and timeline", () => {
-  const input: PlanInputPayload = { eventType: "birthday", date: "2030-01-05", budget: 1000, currency: "INR", guests: 5, startTime: "10:00" };
+  const input: PlanInputPayload = {
+    eventType: "birthday",
+    date: "2030-01-05",
+    budget: 1000,
+    currency: "INR",
+    guests: 5,
+    startTime: "10:00",
+  };
   const plan = {
     summary: "s",
     schedule: [
@@ -259,7 +320,14 @@ describe("agent trace and fix loop", () => {
   const events = [
     { t: 1000, agent: "mastermind" as const, kind: "start", message: "Mastermind plans", round: 0 },
     { t: 3000, agent: "workhorse" as const, kind: "draft", message: "Workhorse drafted", round: 0 },
-    { t: 6000, agent: "devils_advocate" as const, kind: "issues", message: "Round 1: 2 issues", round: 0, issues: [iss("critical"), iss("minor")] },
+    {
+      t: 6000,
+      agent: "devils_advocate" as const,
+      kind: "issues",
+      message: "Round 1: 2 issues",
+      round: 0,
+      issues: [iss("critical"), iss("minor")],
+    },
     { t: 6100, agent: "workhorse" as const, kind: "rework", message: "Round 1: reworking", round: 1 },
     { t: 8000, agent: "devils_advocate" as const, kind: "issues", message: "Round 2: none", round: 1, issues: [] },
   ];

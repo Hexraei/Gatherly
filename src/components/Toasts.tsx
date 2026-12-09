@@ -20,7 +20,9 @@ export default function Toasts({ toasts }: { toasts: Toast[] }) {
   return (
     <div className="toasts" role="status" aria-live="polite">
       {toasts.map((t) => (
-        <p key={t.id} className="toast">{t.text}</p>
+        <p key={t.id} className="toast">
+          {t.text}
+        </p>
       ))}
     </div>
   );

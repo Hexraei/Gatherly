@@ -13,8 +13,9 @@ export default function BudgetFloor({ budget, guests, currency }: { budget: numb
       <TriangleAlert size={16} strokeWidth={1.5} aria-hidden="true" />
       <p>
         <strong>This budget is below a workable floor.</strong> {formatMoney(budget, currency)} for {guests.toLocaleString()} guests is{" "}
-        {formatMoney(Math.round(budget / guests), currency)} each, under the {formatMoney(PER_GUEST_FLOOR, currency)} per guest needed for basic food and
-        a venue. Treat the lines below as a rough split, not something you can book against, or raise the budget or cut the guest count.
+        {formatMoney(Math.round(budget / guests), currency)} each, under the {formatMoney(PER_GUEST_FLOOR, currency)} per guest needed for
+        basic food and a venue. Treat the lines below as a rough split, not something you can book against, or raise the budget or cut the
+        guest count.
       </p>
     </div>
   );

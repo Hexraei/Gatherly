@@ -20,9 +20,16 @@ export function keyDecisions(plan: Plan, input: PlanInputPayload): string[] {
   const total = plan.budget.reduce((a, l) => a + l.amount, 0) || 1;
   const pct = (n: number) => `${Math.round((n / total) * 100)}%`;
   const biggest = [...plan.budget].sort((a, b) => b.amount - a.amount)[0];
-  if (biggest) out.push(`${biggest.category} is the largest spend at ${formatMoney(biggest.amount, input.currency)} (${pct(biggest.amount)} of the budget).`);
+  if (biggest)
+    out.push(
+      `${biggest.category} is the largest spend at ${formatMoney(biggest.amount, input.currency)} (${pct(biggest.amount)} of the budget).`,
+    );
   const reserve = plan.budget.filter((l) => RESERVE.test(l.category)).reduce((a, l) => a + l.amount, 0);
-  out.push(reserve > 0 ? `${pct(reserve)} (${formatMoney(reserve, input.currency)}) is held back as contingency.` : "No line is held back as contingency. Consider adding one.");
+  out.push(
+    reserve > 0
+      ? `${pct(reserve)} (${formatMoney(reserve, input.currency)}) is held back as contingency.`
+      : "No line is held back as contingency. Consider adding one.",
+  );
   const { start, end } = spanMinutes(plan);
   const owners = new Set(plan.schedule.map((s) => s.owner)).size;
   out.push(`The day runs ${start} to ${end} in ${plan.schedule.length} blocks, with ${owners} named owner${owners === 1 ? "" : "s"}.`);

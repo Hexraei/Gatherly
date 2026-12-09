@@ -15,7 +15,9 @@ const GENERIC_FIX = "Correct the flagged item.";
 /** What the Devil's Advocate objected to, and what the next review made of it. Blocking objections come first. */
 export default function Objections({ events }: { events: TraceEvent[] }) {
   const [all, setAll] = useState(false);
-  const list = objections(events).sort((a, b) => Number(b.issue.severity !== "minor") - Number(a.issue.severity !== "minor") || a.review - b.review);
+  const list = objections(events).sort(
+    (a, b) => Number(b.issue.severity !== "minor") - Number(a.issue.severity !== "minor") || a.review - b.review,
+  );
   if (list.length === 0) return null;
   const shown = all ? list : list.slice(0, SHOWN);
 

@@ -4,7 +4,10 @@ import { act, cleanup, fireEvent, renderHook } from "@testing-library/react";
 import type { PlanInputPayload, PlanResult, TraceEvent } from "../src/lib/api";
 
 const streamPlan = vi.fn();
-vi.mock("../src/lib/api", async (orig) => ({ ...(await orig<typeof import("../src/lib/api")>()), streamPlan: (...a: unknown[]) => streamPlan(...a) }));
+vi.mock("../src/lib/api", async (orig) => ({
+  ...(await orig<typeof import("../src/lib/api")>()),
+  streamPlan: (...a: unknown[]) => streamPlan(...a),
+}));
 
 import { usePlanRun } from "../src/hooks/usePlanRun";
 import { useShortcuts } from "../src/hooks/useShortcuts";

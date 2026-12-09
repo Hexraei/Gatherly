@@ -52,7 +52,9 @@ export default function SavedPlans({
             <Sparkles size={28} strokeWidth={1.5} />
           </div>
           <p>Plans you generate are kept here in this browser, the last five.</p>
-          <button className="btn primary" onClick={onNew}>Plan an event</button>
+          <button className="btn primary" onClick={onNew}>
+            Plan an event
+          </button>
         </div>
       ) : (
         <ul className="saved-list">
@@ -64,7 +66,11 @@ export default function SavedPlans({
                   {p.input.date} · {formatMoney(p.input.budget, p.input.currency)} · {ago(p.savedAt)}
                 </span>
               </button>
-              <button className="icon-btn" onClick={() => onRemove(p.id)} aria-label={`Delete ${planTitle(p.input)} saved on ${p.input.date}`}>
+              <button
+                className="icon-btn"
+                onClick={() => onRemove(p.id)}
+                aria-label={`Delete ${planTitle(p.input)} saved on ${p.input.date}`}
+              >
                 <Trash2 size={16} strokeWidth={1.5} aria-hidden="true" />
               </button>
             </li>

@@ -24,9 +24,16 @@ const b64u = {
   dec: (s: string) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0)),
 };
 
-async function pipe(bytes: Uint8Array<ArrayBuffer>, stream: CompressionStream | DecompressionStream, limit = Infinity): Promise<Uint8Array> {
+async function pipe(
+  bytes: Uint8Array<ArrayBuffer>,
+  stream: CompressionStream | DecompressionStream,
+  limit = Infinity,
+): Promise<Uint8Array> {
   const writer = stream.writable.getWriter();
-  void writer.write(bytes).then(() => writer.close()).catch(() => undefined);
+  void writer
+    .write(bytes)
+    .then(() => writer.close())
+    .catch(() => undefined);
   const reader = stream.readable.getReader();
   const chunks: Uint8Array[] = [];
   let size = 0;
@@ -74,9 +81,12 @@ export type Obj = Record<string, unknown>;
 export const isObj = (x: unknown): x is Obj => typeof x === "object" && x !== null && !Array.isArray(x);
 // Control characters (CR, LF, NUL...) never belong in plan text and would let a crafted link inject extra lines into the .ics export.
 const hasCtrl = (s: string) => Array.from(s).some((c) => c.charCodeAt(0) < 32 || c.charCodeAt(0) === 127);
-export const text = (x: unknown, max: number): string | null => (typeof x === "string" && x.length > 0 && x.length <= max && !hasCtrl(x) ? x : null);
-const optText = (x: unknown, max: number): string | undefined | null => (x === undefined ? undefined : typeof x === "string" && x.length <= max && !hasCtrl(x) ? x : null);
-export const whole = (x: unknown, min: number, max: number): number | null => (typeof x === "number" && Number.isInteger(x) && x >= min && x <= max ? x : null);
+export const text = (x: unknown, max: number): string | null =>
+  typeof x === "string" && x.length > 0 && x.length <= max && !hasCtrl(x) ? x : null;
+const optText = (x: unknown, max: number): string | undefined | null =>
+  x === undefined ? undefined : typeof x === "string" && x.length <= max && !hasCtrl(x) ? x : null;
+export const whole = (x: unknown, min: number, max: number): number | null =>
+  typeof x === "number" && Number.isInteger(x) && x >= min && x <= max ? x : null;
 export const pick = <T extends string>(x: unknown, set: readonly T[]): T | null => set.find((v) => v === x) ?? null;
 const optWhole = (x: unknown, min: number, max: number): number | undefined | null => (x === undefined ? undefined : whole(x, min, max));
 const matching = (x: unknown, re: RegExp): string | null => (typeof x === "string" && re.test(x) ? x : null);
@@ -118,7 +128,18 @@ function parseInput(i: unknown): PlanInputPayload | null {
   const startTime = optMatching(i.startTime, TIME);
   const venueType = optText(i.venueType, 20);
   const notes = optText(i.notes, 500);
-  if (!eventType || eventTypeOther === null || !date || budget === null || !currency || guests === null || startTime === null || venueType === null || notes === null) return null;
+  if (
+    !eventType ||
+    eventTypeOther === null ||
+    !date ||
+    budget === null ||
+    !currency ||
+    guests === null ||
+    startTime === null ||
+    venueType === null ||
+    notes === null
+  )
+    return null;
   return { eventType, eventTypeOther, date, budget, currency, guests, startTime, venueType, notes };
 }
 

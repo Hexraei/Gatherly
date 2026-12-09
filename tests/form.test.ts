@@ -21,7 +21,15 @@ describe("form validation", () => {
 describe("toPayload", () => {
   it("drops empty optionals and trims", () => {
     const p = toPayload({ ...ok, notes: "  hi  " });
-    expect(p).toMatchObject({ budget: 25000, guests: 30, notes: "hi", startTime: undefined, venueType: undefined, eventTypeOther: undefined, demoMode: false });
+    expect(p).toMatchObject({
+      budget: 25000,
+      guests: 30,
+      notes: "hi",
+      startTime: undefined,
+      venueType: undefined,
+      eventTypeOther: undefined,
+      demoMode: false,
+    });
   });
   it("puts the city in front of the notes and shrinks the notes allowance to match", () => {
     const v = { ...ok, city: " Pune ", notes: "Rooftop" };

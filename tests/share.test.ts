@@ -50,7 +50,10 @@ describe("share links", () => {
 
 describe("share link hardening", () => {
   it("rejects control characters that could inject calendar lines", async () => {
-    const evil = { ...data, plan: { ...data.plan, schedule: [{ ...data.plan.schedule[0], title: "Party\r\nATTENDEE:mailto:x@example.com" }] } };
+    const evil = {
+      ...data,
+      plan: { ...data.plan, schedule: [{ ...data.plan.schedule[0], title: "Party\r\nATTENDEE:mailto:x@example.com" }] },
+    };
     expect(await decodeShare(await encodeShare(evil))).toBeNull();
     const evilOwner = { ...data, plan: { ...data.plan, schedule: [{ ...data.plan.schedule[0], owner: "Host\nX" }] } };
     expect(await decodeShare(await encodeShare(evilOwner))).toBeNull();
@@ -94,16 +97,56 @@ describe("parseShared edge cases", () => {
       mutate(g);
       return parseShared(g);
     };
-    expect(bad((g) => { (g.input as Record<string, unknown>).currency = "JPY"; })).toBeNull();
-    expect(bad((g) => { g.input.budget = 1000.5; })).toBeNull();
-    expect(bad((g) => { (g.input as Record<string, unknown>).guests = "5"; })).toBeNull();
-    expect(bad((g) => { g.plan.schedule = []; })).toBeNull();
-    expect(bad((g) => { g.plan.schedule[0].start = "25:00"; })).toBeNull();
-    expect(bad((g) => { (g.plan.checklist[0] as Record<string, unknown>).done = "yes"; })).toBeNull();
-    expect(bad((g) => { g.plan.budget = Array.from({ length: 41 }, () => ({ category: "x", amount: 1 })); })).toBeNull();
-    expect(bad((g) => { (g as Record<string, unknown>).risks = [{ severity: "major" }]; })).toBeNull();
-    expect(bad((g) => { g.rounds = 11; })).toBeNull();
-    expect(bad((g) => { g.v = 2; })).toBeNull();
+    expect(
+      bad((g) => {
+        (g.input as Record<string, unknown>).currency = "JPY";
+      }),
+    ).toBeNull();
+    expect(
+      bad((g) => {
+        g.input.budget = 1000.5;
+      }),
+    ).toBeNull();
+    expect(
+      bad((g) => {
+        (g.input as Record<string, unknown>).guests = "5";
+      }),
+    ).toBeNull();
+    expect(
+      bad((g) => {
+        g.plan.schedule = [];
+      }),
+    ).toBeNull();
+    expect(
+      bad((g) => {
+        g.plan.schedule[0].start = "25:00";
+      }),
+    ).toBeNull();
+    expect(
+      bad((g) => {
+        (g.plan.checklist[0] as Record<string, unknown>).done = "yes";
+      }),
+    ).toBeNull();
+    expect(
+      bad((g) => {
+        g.plan.budget = Array.from({ length: 41 }, () => ({ category: "x", amount: 1 }));
+      }),
+    ).toBeNull();
+    expect(
+      bad((g) => {
+        (g as Record<string, unknown>).risks = [{ severity: "major" }];
+      }),
+    ).toBeNull();
+    expect(
+      bad((g) => {
+        g.rounds = 11;
+      }),
+    ).toBeNull();
+    expect(
+      bad((g) => {
+        g.v = 2;
+      }),
+    ).toBeNull();
     expect(parseShared(null)).toBeNull();
     expect(parseShared([])).toBeNull();
   });

@@ -53,18 +53,24 @@ describe("POST /api/plan", () => {
   }
   it("rejects non-POST with 405", async () => {
     const { res, result } = mockRes();
-    await (await load())(mockReq("GET"), res);
+    await (
+      await load()
+    )(mockReq("GET"), res);
     expect(result().status).toBe(405);
   });
   it("rejects oversized payloads with 413", async () => {
     const { res, result } = mockRes();
-    await (await load())(mockReq("POST", {}, { "content-length": "200000" }), res);
+    await (
+      await load()
+    )(mockReq("POST", {}, { "content-length": "200000" }), res);
     expect(result().status).toBe(413);
     expect(result().body).toContain("payload_too_large");
   });
   it("rejects invalid bodies with 400 and no model details", async () => {
     const { res, result } = mockRes();
-    await (await load())(mockReq("POST", { nope: true }), res);
+    await (
+      await load()
+    )(mockReq("POST", { nope: true }), res);
     expect(result().status).toBe(400);
     expect(result().body).toContain("invalid_input");
   });
@@ -97,12 +103,16 @@ describe("POST /api/review", () => {
   }
   it("rejects non-POST with 405", async () => {
     const { res, result } = mockRes();
-    await (await load())(mockReq("GET"), res);
+    await (
+      await load()
+    )(mockReq("GET"), res);
     expect(result().status).toBe(405);
   });
   it("rejects invalid bodies with 400", async () => {
     const { res, result } = mockRes();
-    await (await load())(mockReq("POST", { inputs: "nope" }), res);
+    await (
+      await load()
+    )(mockReq("POST", { inputs: "nope" }), res);
     expect(result().status).toBe(400);
   });
 });

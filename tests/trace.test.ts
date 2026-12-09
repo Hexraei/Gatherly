@@ -24,7 +24,14 @@ describe("trace timing", () => {
 
 import { buildTree, reviews, visibleRows } from "../src/lib/trace";
 
-const E = (agent: TraceEvent["agent"], kind: string, t: number, round: number, extra: Partial<TraceEvent> = {}): TraceEvent => ({ agent, kind, message: `${agent} ${kind}`, t, round, ...extra });
+const E = (agent: TraceEvent["agent"], kind: string, t: number, round: number, extra: Partial<TraceEvent> = {}): TraceEvent => ({
+  agent,
+  kind,
+  message: `${agent} ${kind}`,
+  t,
+  round,
+  ...extra,
+});
 const issue = (severity: "critical" | "major" | "minor") => ({ severity, area: "budget", evidence: "e", suggestedFix: "f" });
 const run = [
   E("mastermind", "start", 1000, 0),

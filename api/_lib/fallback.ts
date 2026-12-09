@@ -164,9 +164,7 @@ export function fallbackPlan(input: PlanInput, today: string = todayStr()): Plan
   const setupDur = Math.max(15, Math.floor(setupItem[1] * scale));
   const setupStart = Math.max(DAY_START, eventStart - setupDur);
 
-  const schedule: ScheduleItem[] = [
-    { start: toHHMM(setupStart), end: toHHMM(eventStart), title: setupItem[0], owner: setupItem[2] },
-  ];
+  const schedule: ScheduleItem[] = [{ start: toHHMM(setupStart), end: toHHMM(eventStart), title: setupItem[0], owner: setupItem[2] }];
   let cursor = eventStart;
   for (const [title, mins, owner] of program) {
     const dur = Math.max(15, Math.floor(mins * scale));
@@ -192,7 +190,13 @@ export function fallbackPlan(input: PlanInput, today: string = todayStr()): Plan
     { task: "Fix the venue and confirm the booking", phase: "before", due: dueBefore(21), priority: "high", category: "venue" },
     { task: "Finalise catering for " + input.guests + " guests", phase: "before", due: dueBefore(10), priority: "high", category: "food" },
     { task: "Collect all permissions and approvals", phase: "before", due: dueBefore(14), priority: "high", category: "permissions" },
-    { task: "Build a contingency plan (weather, vendors, power)", phase: "before", due: dueBefore(7), priority: "high", category: "contingency" },
+    {
+      task: "Build a contingency plan (weather, vendors, power)",
+      phase: "before",
+      due: dueBefore(7),
+      priority: "high",
+      category: "contingency",
+    },
     { task: "Send invitations or announcements", phase: "before", due: dueBefore(14), priority: "medium", category: "guests" },
     { task: "Reconfirm every vendor 48 hours before", phase: "before", due: dueBefore(2), priority: "high", category: "vendors" },
     ...profile.extraChecklist.map(([task, priority, category]) => ({
@@ -204,7 +208,13 @@ export function fallbackPlan(input: PlanInput, today: string = todayStr()): Plan
     })),
     { task: "Run the schedule and keep the buffer slots", phase: "day_of", due: input.date, priority: "high", category: "operations" },
     { task: "Track spending against the budget lines", phase: "day_of", due: input.date, priority: "medium", category: "budget" },
-    { task: "Settle vendor payments and collect feedback", phase: "after", due: shiftDate(input.date, 2), priority: "medium", category: "vendors" },
+    {
+      task: "Settle vendor payments and collect feedback",
+      phase: "after",
+      due: shiftDate(input.date, 2),
+      priority: "medium",
+      category: "vendors",
+    },
     { task: "Send thank-you notes and share photos", phase: "after", due: shiftDate(input.date, 3), priority: "low", category: "guests" },
   ];
 

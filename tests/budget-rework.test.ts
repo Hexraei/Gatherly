@@ -58,17 +58,23 @@ async function load(): Promise<Handler> {
 describe("POST /api/budget-rework", () => {
   it("rejects non-POST with 405", async () => {
     const { res, result } = mockRes();
-    await (await load())(mockReq("GET"), res);
+    await (
+      await load()
+    )(mockReq("GET"), res);
     expect(result().status).toBe(405);
   });
   it("rejects invalid bodies with 400", async () => {
     const { res, result } = mockRes();
-    await (await load())(mockReq("POST", { percent: 10 }), res);
+    await (
+      await load()
+    )(mockReq("POST", { percent: 10 }), res);
     expect(result().status).toBe(400);
   });
   it("cuts non-contingency lines by the percent and keeps contingency visible", async () => {
     const { res, result } = mockRes();
-    await (await load())(mockReq("POST", { inputs, plan, percent: 10 }), res);
+    await (
+      await load()
+    )(mockReq("POST", { inputs, plan, percent: 10 }), res);
     expect(result().status).toBe(200);
     const out = JSON.parse(result().body);
     const food = out.plan.budget.find((l: { category: string }) => l.category === "Food");
@@ -82,7 +88,9 @@ describe("POST /api/budget-rework", () => {
   });
   it("never cuts a line below its floor", async () => {
     const { res, result } = mockRes();
-    await (await load())(mockReq("POST", { inputs, plan, percent: 50 }), res);
+    await (
+      await load()
+    )(mockReq("POST", { inputs, plan, percent: 50 }), res);
     const out = JSON.parse(result().body);
     const food = out.plan.budget.find((l: { category: string }) => l.category === "Food");
     expect(food.amount).toBe(28000); // floor at 70% of 40000, not 20000

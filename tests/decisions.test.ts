@@ -8,7 +8,11 @@ const plan = {
     { start: "09:00", end: "10:30", title: "A", owner: "Host" },
     { start: "10:30", end: "12:00", title: "B", owner: "Caterer" },
   ],
-  budget: [{ category: "Food", amount: 600 }, { category: "Venue", amount: 300 }, { category: "Contingency", amount: 100 }],
+  budget: [
+    { category: "Food", amount: 600 },
+    { category: "Venue", amount: 300 },
+    { category: "Contingency", amount: 100 },
+  ],
   checklist: [
     { task: "t1", phase: "before" as const, due: "2029-12-30", priority: "high" as const, category: "c" },
     { task: "t2", phase: "after" as const, due: "2030-01-02", priority: "low" as const, category: "c" },

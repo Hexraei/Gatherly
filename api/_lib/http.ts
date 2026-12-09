@@ -36,18 +36,15 @@ function reject(res: Res, status: number, body: Record<string, unknown>, retryAf
 
 /** Shared POST guard: method, rate limit, body size, schema. Returns the
  * parsed body and client ip, or null after writing the error response. */
-export function guardPost<S extends z.ZodTypeAny>(
-  req: Req,
-  res: Res,
-  schema: S,
-): { input: z.output<S>; ip: string } | null {
+export function guardPost<S extends z.ZodTypeAny>(req: Req, res: Res, schema: S): { input: z.output<S>; ip: string } | null {
   if (req.method !== "POST") {
     res.setHeader("allow", "POST");
     return reject(res, 405, { error: "method_not_allowed" });
   }
   const ip = clientIp(req);
   const limit = rateLimit(ip);
-  if (!limit.allowed) return reject(res, 429, { error: "rate_limited", retryAfterSeconds: limit.retryAfterSeconds }, limit.retryAfterSeconds);
+  if (!limit.allowed)
+    return reject(res, 429, { error: "rate_limited", retryAfterSeconds: limit.retryAfterSeconds }, limit.retryAfterSeconds);
   const declared = Number(req.headers["content-length"] ?? 0);
   const size = declared > 0 ? declared : JSON.stringify(req.body ?? "").length;
   if (size > MAX_BODY_BYTES) return reject(res, 413, { error: "payload_too_large" });
@@ -64,8 +61,14 @@ export function guardPost<S extends z.ZodTypeAny>(
 /** Canonical cache key: JSON with sorted top-level keys so field order does not matter. */
 export function makeCacheKey(prefix: string, value: unknown): string {
   const sorted = (v: unknown): unknown =>
-    Array.isArray(v) ? v.map(sorted) : v && typeof v === "object"
-      ? Object.fromEntries(Object.entries(v as Record<string, unknown>).sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, x]) => [k, sorted(x)]))
-      : v;
+    Array.isArray(v)
+      ? v.map(sorted)
+      : v && typeof v === "object"
+        ? Object.fromEntries(
+            Object.entries(v as Record<string, unknown>)
+              .sort(([a], [b]) => (a < b ? -1 : 1))
+              .map(([k, x]) => [k, sorted(x)]),
+          )
+        : v;
   return prefix + JSON.stringify(sorted(value));
 }

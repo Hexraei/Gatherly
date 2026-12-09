@@ -1,24 +1,116 @@
-.work { display: grid; gap: var(--s4); margin-top: var(--s5); }
-.livelog { display: grid; gap: var(--s4); scroll-margin-top: 72px; }
-.livelog-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s3); }
-.elapsed { color: var(--muted); }
-.steps { display: grid; gap: var(--s2); grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
-.step { display: grid; grid-template-columns: auto auto 1fr auto; gap: var(--s2); align-items: center; padding: var(--s2) var(--s3); border: 1px solid var(--border); border-radius: var(--r-ctl); background: var(--surface); }
-.step.is-running { border-color: var(--accent); }
-.step svg { color: var(--muted); }
-.step-name { font-weight: 500; }
-.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--border-strong); flex: none; }
-.step.is-running .dot, .dot.is-running { background: var(--accent); animation: pulse 1.2s ease-in-out infinite; }
-.step.is-done .dot, .dot.is-done { background: var(--pass); }
-.dot.is-failed { background: var(--fail); }
-@keyframes pulse { 50% { opacity: 0.3; } }
-.logbox { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--r-card); padding: var(--s3) var(--s4); max-height: 280px; overflow: auto; display: grid; gap: 6px; align-content: start; }
-.logline { display: grid; grid-template-columns: 58px 8px 1fr; gap: var(--s3); align-items: baseline; }
-.logline .dot { align-self: center; }
-.logmsg { color: var(--muted); overflow-wrap: anywhere; }
-.logwho { color: var(--text); font-weight: 500; }
-.logissue { display: block; padding-left: var(--s3); margin-top: 2px; }
-.logissue strong { font-weight: 500; text-transform: uppercase; font-size: 11px; letter-spacing: 0.04em; }
-.sev-critical, .sev-major { color: var(--fail-ink); }
-.sev-minor { color: var(--warn-ink); }
-.logt { text-align: right; }
+.work {
+  display: grid;
+  gap: var(--s4);
+  margin-top: var(--s5);
+}
+.livelog {
+  display: grid;
+  gap: var(--s4);
+  scroll-margin-top: 72px;
+}
+.livelog-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s3);
+}
+.elapsed {
+  color: var(--muted);
+}
+.steps {
+  display: grid;
+  gap: var(--s2);
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+}
+.step {
+  display: grid;
+  grid-template-columns: auto auto 1fr auto;
+  gap: var(--s2);
+  align-items: center;
+  padding: var(--s2) var(--s3);
+  border: 1px solid var(--border);
+  border-radius: var(--r-ctl);
+  background: var(--surface);
+}
+.step.is-running {
+  border-color: var(--accent);
+}
+.step svg {
+  color: var(--muted);
+}
+.step-name {
+  font-weight: 500;
+}
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--border-strong);
+  flex: none;
+}
+.step.is-running .dot,
+.dot.is-running {
+  background: var(--accent);
+  animation: pulse 1.2s ease-in-out infinite;
+}
+.step.is-done .dot,
+.dot.is-done {
+  background: var(--pass);
+}
+.dot.is-failed {
+  background: var(--fail);
+}
+@keyframes pulse {
+  50% {
+    opacity: 0.3;
+  }
+}
+.logbox {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+  padding: var(--s3) var(--s4);
+  max-height: 280px;
+  overflow: auto;
+  display: grid;
+  gap: 6px;
+  align-content: start;
+}
+.logline {
+  display: grid;
+  grid-template-columns: 58px 8px 1fr;
+  gap: var(--s3);
+  align-items: baseline;
+}
+.logline .dot {
+  align-self: center;
+}
+.logmsg {
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.logwho {
+  color: var(--text);
+  font-weight: 500;
+}
+.logissue {
+  display: block;
+  padding-left: var(--s3);
+  margin-top: 2px;
+}
+.logissue strong {
+  font-weight: 500;
+  text-transform: uppercase;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+}
+.sev-critical,
+.sev-major {
+  color: var(--fail-ink);
+}
+.sev-minor {
+  color: var(--warn-ink);
+}
+.logt {
+  text-align: right;
+}

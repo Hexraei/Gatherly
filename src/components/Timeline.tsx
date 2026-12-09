@@ -34,7 +34,12 @@ export default function Timeline({
 }) {
   const clashes = overlapping(schedule);
   if (schedule.length === 0) return <p className="muted">No schedule came back. Try planning again.</p>;
-  const longDate = new Date(`${date}T00:00:00`).toLocaleDateString("en", { weekday: "long", month: "long", day: "numeric", year: "numeric" });
+  const longDate = new Date(`${date}T00:00:00`).toLocaleDateString("en", {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+  });
   // Only mark a block as current when the event is today; otherwise nothing is "now".
   const now = date === localToday() ? new Date().getHours() * 60 + new Date().getMinutes() : -1;
 
@@ -44,7 +49,9 @@ export default function Timeline({
         <DayBlock date={date} />
         <div>
           <h3 className="tl-date">{longDate}</h3>
-          <p className="muted small">{schedule.length} blocks{venueType ? ` · ${venueType} venue` : ""}</p>
+          <p className="muted small">
+            {schedule.length} blocks{venueType ? ` · ${venueType} venue` : ""}
+          </p>
         </div>
       </div>
       <ol className="tl-list">
@@ -63,17 +70,31 @@ export default function Timeline({
                   <p className="tl-title">{s.title}</p>
                   <span className="pill neutral mono">{dur}</span>
                 </div>
-                <p className="tl-owner"><User size={14} strokeWidth={1.5} aria-hidden="true" /> {s.owner}</p>
+                <p className="tl-owner">
+                  <User size={14} strokeWidth={1.5} aria-hidden="true" /> {s.owner}
+                </p>
                 {s.notes && <p className="muted small">{s.notes}</p>}
                 {clashes.has(i) && (
-                  <p className="tl-clash"><AlertTriangle size={14} strokeWidth={1.5} aria-hidden="true" /> Overlaps another slot</p>
+                  <p className="tl-clash">
+                    <AlertTriangle size={14} strokeWidth={1.5} aria-hidden="true" /> Overlaps another slot
+                  </p>
                 )}
                 {editing && onChange && (
                   <div className="shift" role="group" aria-label={`Move ${s.title}`}>
-                    <button type="button" className="icon-btn" onClick={() => onChange(shiftSlot(schedule, i, -15))} aria-label={`Move ${s.title} 15 minutes earlier`}>
+                    <button
+                      type="button"
+                      className="icon-btn"
+                      onClick={() => onChange(shiftSlot(schedule, i, -15))}
+                      aria-label={`Move ${s.title} 15 minutes earlier`}
+                    >
                       <ChevronUp size={16} strokeWidth={1.5} aria-hidden="true" />
                     </button>
-                    <button type="button" className="icon-btn" onClick={() => onChange(shiftSlot(schedule, i, 15))} aria-label={`Move ${s.title} 15 minutes later`}>
+                    <button
+                      type="button"
+                      className="icon-btn"
+                      onClick={() => onChange(shiftSlot(schedule, i, 15))}
+                      aria-label={`Move ${s.title} 15 minutes later`}
+                    >
                       <ChevronDown size={16} strokeWidth={1.5} aria-hidden="true" />
                     </button>
                   </div>

@@ -5,11 +5,17 @@ import { EVENT_TYPES, notesMax, type FormErrors, type FormValues } from "../lib/
 
 function FieldError({ id, message }: { id: string; message?: string }) {
   return message ? (
-    <p id={id} className="field-error"><AlertCircle size={14} strokeWidth={1.5} aria-hidden="true" /> {message}</p>
+    <p id={id} className="field-error">
+      <AlertCircle size={14} strokeWidth={1.5} aria-hidden="true" /> {message}
+    </p>
   ) : null;
 }
 
-const Hint = ({ id, children }: { id: string; children: string }) => <p id={id} className="hint">{children}</p>;
+const Hint = ({ id, children }: { id: string; children: string }) => (
+  <p id={id} className="hint">
+    {children}
+  </p>
+);
 
 interface Props {
   values: FormValues;
@@ -34,13 +40,24 @@ export default function FormFields({ values: v, errors, disabled, set, id }: Pro
       <div className="field">
         <label htmlFor={id("eventType")}>Event type</label>
         <select id={id("eventType")} value={v.eventType} onChange={(e) => set("eventType", e.target.value)} disabled={disabled}>
-          {EVENT_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+          {EVENT_TYPES.map((t) => (
+            <option key={t.value} value={t.value}>
+              {t.label}
+            </option>
+          ))}
         </select>
       </div>
 
       <div className="field">
         <label htmlFor={id("guests")}>Guests</label>
-        <input id={id("guests")} inputMode="numeric" value={v.guests} onChange={(e) => set("guests", e.target.value)} disabled={disabled} {...aria("guests", true)} />
+        <input
+          id={id("guests")}
+          inputMode="numeric"
+          value={v.guests}
+          onChange={(e) => set("guests", e.target.value)}
+          disabled={disabled}
+          {...aria("guests", true)}
+        />
         <Hint id={id("guests-hint")}>{`Between ${GUESTS_MIN} and ${grouped(GUESTS_MAX)}.`}</Hint>
         {err("guests")}
       </div>
@@ -48,20 +65,46 @@ export default function FormFields({ values: v, errors, disabled, set, id }: Pro
       {v.eventType === "other" && (
         <div className="field span-2">
           <label htmlFor={id("eventTypeOther")}>What kind of event?</label>
-          <input id={id("eventTypeOther")} value={v.eventTypeOther} onChange={(e) => set("eventTypeOther", e.target.value)} maxLength={60} placeholder="Housewarming" disabled={disabled} {...aria("eventTypeOther")} />
+          <input
+            id={id("eventTypeOther")}
+            value={v.eventTypeOther}
+            onChange={(e) => set("eventTypeOther", e.target.value)}
+            maxLength={60}
+            placeholder="Housewarming"
+            disabled={disabled}
+            {...aria("eventTypeOther")}
+          />
           {err("eventTypeOther")}
         </div>
       )}
 
       <div className="field">
-        <label htmlFor={id("city")}>City <span className="optional">optional</span></label>
-        <input id={id("city")} value={v.city} onChange={(e) => set("city", e.target.value)} maxLength={60} placeholder="Pune" disabled={disabled} aria-describedby={id("city-hint")} />
+        <label htmlFor={id("city")}>
+          City <span className="optional">optional</span>
+        </label>
+        <input
+          id={id("city")}
+          value={v.city}
+          onChange={(e) => set("city", e.target.value)}
+          maxLength={60}
+          placeholder="Pune"
+          disabled={disabled}
+          aria-describedby={id("city-hint")}
+        />
         <Hint id={id("city-hint")}>Helps the agents think about venues and weather.</Hint>
       </div>
 
       <div className="field">
         <label htmlFor={id("date")}>Date</label>
-        <input id={id("date")} type="date" value={v.date} min={localDate()} onChange={(e) => set("date", e.target.value)} disabled={disabled} {...aria("date")} />
+        <input
+          id={id("date")}
+          type="date"
+          value={v.date}
+          min={localDate()}
+          onChange={(e) => set("date", e.target.value)}
+          disabled={disabled}
+          {...aria("date")}
+        />
         {err("date")}
       </div>
 
@@ -73,19 +116,38 @@ export default function FormFields({ values: v, errors, disabled, set, id }: Pro
               <option key={c}>{c}</option>
             ))}
           </select>
-          <input id={id("budget")} inputMode="numeric" value={v.budget} onChange={(e) => set("budget", e.target.value)} disabled={disabled} {...aria("budget", true)} />
+          <input
+            id={id("budget")}
+            inputMode="numeric"
+            value={v.budget}
+            onChange={(e) => set("budget", e.target.value)}
+            disabled={disabled}
+            {...aria("budget", true)}
+          />
         </div>
-        <Hint id={id("budget-hint")}>{`Whole number, ${grouped(BUDGET_MIN)} to ${grouped(BUDGET_MAX)}. The plan will add up to exactly this.`}</Hint>
+        <Hint
+          id={id("budget-hint")}
+        >{`Whole number, ${grouped(BUDGET_MIN)} to ${grouped(BUDGET_MAX)}. The plan will add up to exactly this.`}</Hint>
         {err("budget")}
       </div>
 
       <div className="field">
-        <label htmlFor={id("startTime")}>Start time <span className="optional">optional</span></label>
-        <input id={id("startTime")} type="time" value={v.startTime} onChange={(e) => set("startTime", e.target.value)} disabled={disabled} />
+        <label htmlFor={id("startTime")}>
+          Start time <span className="optional">optional</span>
+        </label>
+        <input
+          id={id("startTime")}
+          type="time"
+          value={v.startTime}
+          onChange={(e) => set("startTime", e.target.value)}
+          disabled={disabled}
+        />
       </div>
 
       <div className="field">
-        <label htmlFor={id("venueType")}>Venue <span className="optional">optional</span></label>
+        <label htmlFor={id("venueType")}>
+          Venue <span className="optional">optional</span>
+        </label>
         <select id={id("venueType")} value={v.venueType} onChange={(e) => set("venueType", e.target.value)} disabled={disabled}>
           <option value="">Not decided</option>
           <option value="indoor">Indoor</option>
@@ -94,8 +156,19 @@ export default function FormFields({ values: v, errors, disabled, set, id }: Pro
       </div>
 
       <div className="field span-2">
-        <label htmlFor={id("notes")}>Vibe and notes <span className="optional">optional</span></label>
-        <textarea id={id("notes")} value={v.notes} onChange={(e) => set("notes", e.target.value.slice(0, max))} maxLength={max} rows={4} placeholder="Theme, dietary needs, hard constraints" disabled={disabled} aria-describedby={id("notes-hint")} />
+        <label htmlFor={id("notes")}>
+          Vibe and notes <span className="optional">optional</span>
+        </label>
+        <textarea
+          id={id("notes")}
+          value={v.notes}
+          onChange={(e) => set("notes", e.target.value.slice(0, max))}
+          maxLength={max}
+          rows={4}
+          placeholder="Theme, dietary needs, hard constraints"
+          disabled={disabled}
+          aria-describedby={id("notes-hint")}
+        />
         <Hint id={id("notes-hint")}>{`${v.notes.length} of ${max} characters.`}</Hint>
       </div>
     </div>

@@ -43,17 +43,35 @@ export function loadSaved(): SavedPlan[] {
   try {
     const raw = JSON.parse(localStorage.getItem(KEY) ?? "[]") as unknown;
     if (!Array.isArray(raw)) return [];
-    return raw.flatMap((r): SavedPlan[] => {
-      if (!isObj(r) || typeof r.id !== "string" || typeof r.savedAt !== "number" || !isObj(r.result)) return [];
-      const s = parseShared({ v: 1, input: r.input, plan: r.result.plan, risks: r.result.risks, source: r.result.source, rounds: r.result.rounds });
-      if (!s) return [];
-      return [{
-        id: r.id,
-        savedAt: r.savedAt,
-        input: s.input,
-        result: { plan: s.plan, risks: s.risks, source: s.source, rounds: s.rounds, trace: cleanTrace(r.result.trace), demoSeeded: r.result.demoSeeded === true },
-      }];
-    }).slice(0, MAX_SAVED);
+    return raw
+      .flatMap((r): SavedPlan[] => {
+        if (!isObj(r) || typeof r.id !== "string" || typeof r.savedAt !== "number" || !isObj(r.result)) return [];
+        const s = parseShared({
+          v: 1,
+          input: r.input,
+          plan: r.result.plan,
+          risks: r.result.risks,
+          source: r.result.source,
+          rounds: r.result.rounds,
+        });
+        if (!s) return [];
+        return [
+          {
+            id: r.id,
+            savedAt: r.savedAt,
+            input: s.input,
+            result: {
+              plan: s.plan,
+              risks: s.risks,
+              source: s.source,
+              rounds: s.rounds,
+              trace: cleanTrace(r.result.trace),
+              demoSeeded: r.result.demoSeeded === true,
+            },
+          },
+        ];
+      })
+      .slice(0, MAX_SAVED);
   } catch {
     return [];
   }

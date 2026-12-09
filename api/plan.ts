@@ -38,7 +38,14 @@ export default async function handler(req: Req, res: Res) {
     const result = await orchestrate(input, { apiKeys, onEvent: send });
     const body = JSON.stringify({ type: "result", ...result });
     cacheSet(cacheKey, body);
-    logEvent("plan", { eventType: input.eventType, guests: input.guests, cached: false, source: result.source, rounds: result.rounds, ms: result.trace.length ? result.trace[result.trace.length - 1].t : 0 });
+    logEvent("plan", {
+      eventType: input.eventType,
+      guests: input.guests,
+      cached: false,
+      source: result.source,
+      rounds: result.rounds,
+      ms: result.trace.length ? result.trace[result.trace.length - 1].t : 0,
+    });
     write(body + "\n");
   } catch (err) {
     logEvent("plan_error", { reason: err instanceof Error ? err.message.slice(0, 120) : "unknown" });
@@ -46,4 +53,3 @@ export default async function handler(req: Req, res: Res) {
   }
   res.end();
 }
-

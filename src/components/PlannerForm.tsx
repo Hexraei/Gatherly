@@ -25,10 +25,19 @@ export default function PlannerForm({ disabled, onSubmit }: { disabled: boolean;
       <FormFields values={values} errors={errors} disabled={disabled} set={set} id={id} />
 
       <label className="switch" htmlFor={id("demo")}>
-        <input id={id("demo")} type="checkbox" role="switch" checked={values.demoMode} onChange={(e) => set("demoMode", e.target.checked)} disabled={disabled} />
+        <input
+          id={id("demo")}
+          type="checkbox"
+          role="switch"
+          checked={values.demoMode}
+          onChange={(e) => set("demoMode", e.target.checked)}
+          disabled={disabled}
+        />
         <span className="switch-track" aria-hidden="true" />
         <span className="switch-text">
-          <strong><FlaskConical size={14} strokeWidth={1.5} aria-hidden="true" /> Demo mode</strong>
+          <strong>
+            <FlaskConical size={14} strokeWidth={1.5} aria-hidden="true" /> Demo mode
+          </strong>
           <span>Seed mistakes so you can watch the Devil&apos;s Advocate catch them.</span>
         </span>
       </label>

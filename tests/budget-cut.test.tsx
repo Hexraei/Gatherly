@@ -21,7 +21,14 @@ const plan: Plan = {
   ],
   checklist: [{ task: "Book", phase: "before", due: "2029-12-30", priority: "high", category: "venue", done: true }],
 };
-const cut: Plan = { ...plan, summary: "cut", budget: [{ category: "Venue", amount: 5400, min: 4000 }, { category: "Contingency", amount: 1000 }] };
+const cut: Plan = {
+  ...plan,
+  summary: "cut",
+  budget: [
+    { category: "Venue", amount: 5400, min: 4000 },
+    { category: "Contingency", amount: 1000 },
+  ],
+};
 const ok = (body: unknown) => vi.fn().mockResolvedValue({ ok: true, json: async () => body });
 
 describe("askBudgetRework", () => {
@@ -67,7 +74,18 @@ describe("BudgetCut", () => {
   });
 
   it("discards a preview without applying it", async () => {
-    vi.stubGlobal("fetch", ok({ plan: cut, spare: 3600, issues: [{ code: "BUDGET_SUM", severity: "critical", area: "budget", message: "Lines sum to less." }, { code: "BELOW_FLOOR", severity: "major", area: "budget", message: "Too thin." }], source: "budget_rework" }));
+    vi.stubGlobal(
+      "fetch",
+      ok({
+        plan: cut,
+        spare: 3600,
+        issues: [
+          { code: "BUDGET_SUM", severity: "critical", area: "budget", message: "Lines sum to less." },
+          { code: "BELOW_FLOOR", severity: "major", area: "budget", message: "Too thin." },
+        ],
+        source: "budget_rework",
+      }),
+    );
     const onApply = vi.fn();
     render(<BudgetCut input={input} plan={plan} onApply={onApply} />);
     fireEvent.click(screen.getByRole("button", { name: /cut budget/i }));

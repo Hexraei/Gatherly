@@ -41,16 +41,16 @@ reasoning in `PROMPTS.md`:
 
 ## Build timeline (challenge day, IST)
 
-| Time | Milestone |
-|------|-----------|
-| 10:30 | Repo created, scaffold, schemas + validators with tests |
-| 11:00 | Orchestrator + deterministic planner, minimal UI |
-| 11:30 | First Vercel deploy, real model wired, README skeleton |
-| 12:00 | Devil's Advocate loop, trace UI, risk panel, demo mode |
-| 12:00-1:00 | Polish: exports, budget rework, accessibility, mobile |
-| 1:00-1:30 | Security pass, docs, README final |
-| 1:30 | Repo public, links checked logged out |
-| 1:50-2:30 | Submit, buffer for fixes only |
+| Time       | Milestone                                               |
+| ---------- | ------------------------------------------------------- |
+| 10:30      | Repo created, scaffold, schemas + validators with tests |
+| 11:00      | Orchestrator + deterministic planner, minimal UI        |
+| 11:30      | First Vercel deploy, real model wired, README skeleton  |
+| 12:00      | Devil's Advocate loop, trace UI, risk panel, demo mode  |
+| 12:00-1:00 | Polish: exports, budget rework, accessibility, mobile   |
+| 1:00-1:30  | Security pass, docs, README final                       |
+| 1:30       | Repo public, links checked logged out                   |
+| 1:50-2:30  | Submit, buffer for fixes only                           |
 
 ## CI/CD
 

@@ -8,6 +8,8 @@ export default defineConfig({
     sourcemap: false,
   },
   preview: {
+    // CSP for `vite preview` (local smoke runs); Vercel serves the same
+    // headers in production via vercel.json.
     headers: {
       "Content-Security-Policy":
         "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'",

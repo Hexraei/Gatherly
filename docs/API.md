@@ -37,8 +37,10 @@ Progress events (arrive in order):
   "message": "human-readable line for the trace",
   "t": 1234,
   "round": 0,
-  "issues": [{"severity":"critical|major|minor","area":"budget|schedule|checklist|feasibility|other","evidence":"...","suggestedFix":"..."}],
-  "findings": [{"code":"OVERLAP","severity":"...","area":"...","message":"..."}]
+  "issues": [
+    { "severity": "critical|major|minor", "area": "budget|schedule|checklist|feasibility|other", "evidence": "...", "suggestedFix": "..." }
+  ],
+  "findings": [{ "code": "OVERLAP", "severity": "...", "area": "...", "message": "..." }]
 }
 ```
 
@@ -49,12 +51,12 @@ Final line:
   "type": "result",
   "plan": {
     "summary": "string",
-    "schedule": [{"start":"HH:MM","end":"HH:MM","title":"...","owner":"...","notes?":"..."}],
-    "budget": [{"category":"...","amount":123,"notes?":"..."}],
-    "checklist": [{"task":"...","phase":"before|day_of|after","due":"YYYY-MM-DD","priority":"high|medium|low","category":"..."}]
+    "schedule": [{ "start": "HH:MM", "end": "HH:MM", "title": "...", "owner": "...", "notes?": "..." }],
+    "budget": [{ "category": "...", "amount": 123, "notes?": "..." }],
+    "checklist": [{ "task": "...", "phase": "before|day_of|after", "due": "YYYY-MM-DD", "priority": "high|medium|low", "category": "..." }]
   },
   "trace": ["same shape as progress events"],
-  "risks": [{"severity":"...","area":"...","evidence":"...","suggestedFix":"..."}],
+  "risks": [{ "severity": "...", "area": "...", "evidence": "...", "suggestedFix": "..." }],
   "source": "gemini | offline_fallback",
   "rounds": 1,
   "demoSeeded": false
@@ -62,6 +64,7 @@ Final line:
 ```
 
 Notes for the UI:
+
 - `source: "offline_fallback"` means the model was unavailable; label the plan clearly.
 - The budget array always sums to the input budget. Show a per-guest figure.
 - Client-side helpers already in `src/lib/`: `streamPlan` (typed NDJSON reader),
@@ -92,7 +95,7 @@ validators always run first; the Devil's Advocate adds judgement on top.
 
 ```json
 {
-  "issues": [{"severity":"critical|major|minor","area":"...","evidence":"...","suggestedFix":"..."}],
+  "issues": [{ "severity": "critical|major|minor", "area": "...", "evidence": "...", "suggestedFix": "..." }],
   "verdict": "pass | needs_work",
   "source": "gemini | offline_fallback"
 }

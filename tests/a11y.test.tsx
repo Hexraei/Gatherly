@@ -11,7 +11,14 @@ beforeEach(() => {
   localStorage.clear();
   window.history.replaceState(null, "", "/");
   Element.prototype.scrollIntoView = vi.fn();
-  vi.stubGlobal("matchMedia", (q: string) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} }));
+  vi.stubGlobal("matchMedia", (q: string) => ({
+    matches: false,
+    media: q,
+    addEventListener() {},
+    removeEventListener() {},
+    addListener() {},
+    removeListener() {},
+  }));
 });
 afterEach(() => {
   cleanup();
@@ -95,7 +102,13 @@ describe("document title", () => {
 describe("trace code blocks", () => {
   it("are labelled regions so a keyboard user knows what they landed on", () => {
     const events = [{ t: 1, agent: "mastermind" as const, kind: "start", message: "go", round: 0 }];
-    render(<TraceView events={events} input={{ eventType: "birthday", date: "2030-01-05", budget: 1000, currency: "INR", guests: 5 }} rounds={0} />);
+    render(
+      <TraceView
+        events={events}
+        input={{ eventType: "birthday", date: "2030-01-05", budget: 1000, currency: "INR", guests: 5 }}
+        rounds={0}
+      />,
+    );
     expect(screen.getByRole("region", { name: "Output as JSON" })).toBeTruthy();
   });
 });

@@ -28,7 +28,10 @@ describe("overlapping", () => {
 });
 
 describe("budget editing", () => {
-  const lines = [{ category: "a", amount: 600 }, { category: "b", amount: 400 }];
+  const lines = [
+    { category: "a", amount: 600 },
+    { category: "b", amount: 400 },
+  ];
   it("reports drift against the budget", () => {
     expect(budgetDrift(lines, 1000)).toBe(0);
     expect(budgetDrift(setAmount(lines, 0, 700), 1000)).toBe(100);
@@ -48,7 +51,12 @@ describe("removeAt and reviewRequest", () => {
   it("strips client-only fields before sending", () => {
     const req = reviewRequest(
       { eventType: "birthday", date: "2030-01-01", budget: 1000, currency: "INR", guests: 5, demoMode: true },
-      { summary: "s", schedule: sched, budget: [{ category: "a", amount: 1000 }], checklist: [{ task: "t", phase: "before", due: "2029-12-30", priority: "low", category: "c", done: true }] },
+      {
+        summary: "s",
+        schedule: sched,
+        budget: [{ category: "a", amount: 1000 }],
+        checklist: [{ task: "t", phase: "before", due: "2029-12-30", priority: "low", category: "c", done: true }],
+      },
     );
     expect(req.inputs).not.toHaveProperty("demoMode");
     expect(req.plan.checklist[0]).not.toHaveProperty("done");

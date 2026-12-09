@@ -16,18 +16,28 @@ export default function FixLoop({ events }: { events: TraceEvent[] }) {
       <div className="loop-bar">
         <h3 className="loop-title">The fix loop</h3>
         <div className="seg" role="group" aria-label="Loop detail">
-          <button type="button" aria-pressed={!expanded} onClick={() => setExpanded(false)}>Aggregated</button>
-          <button type="button" aria-pressed={expanded} onClick={() => setExpanded(true)}>Expanded</button>
+          <button type="button" aria-pressed={!expanded} onClick={() => setExpanded(false)}>
+            Aggregated
+          </button>
+          <button type="button" aria-pressed={expanded} onClick={() => setExpanded(true)}>
+            Expanded
+          </button>
         </div>
       </div>
 
       <div className={`graph${sentBack > 0 ? " has-back" : ""}`}>
         <div className="graph-nodes">
-          <span className="gnode"><Bot size={16} strokeWidth={1.5} aria-hidden="true" /> Mastermind</span>
+          <span className="gnode">
+            <Bot size={16} strokeWidth={1.5} aria-hidden="true" /> Mastermind
+          </span>
           <span className="gedge" aria-hidden="true" />
-          <span className="gnode"><Hammer size={16} strokeWidth={1.5} aria-hidden="true" /> Workhorse</span>
+          <span className="gnode">
+            <Hammer size={16} strokeWidth={1.5} aria-hidden="true" /> Workhorse
+          </span>
           <span className="gedge" aria-hidden="true" />
-          <span className={`gnode ${last.verdict === "pass" ? "is-pass" : "is-fail"}`}><Scale size={16} strokeWidth={1.5} aria-hidden="true" /> Devil&apos;s Advocate</span>
+          <span className={`gnode ${last.verdict === "pass" ? "is-pass" : "is-fail"}`}>
+            <Scale size={16} strokeWidth={1.5} aria-hidden="true" /> Devil&apos;s Advocate
+          </span>
         </div>
         {sentBack > 0 && (
           <div className="graph-back" aria-hidden="true">
@@ -37,7 +47,14 @@ export default function FixLoop({ events }: { events: TraceEvent[] }) {
                   <path d="M0 0 L6 3 L0 6 z" fill="currentColor" />
                 </marker>
               </defs>
-              <path d="M83 1 C83 28, 50 28, 50 3" fill="none" stroke="currentColor" strokeWidth="1.5" vectorEffect="non-scaling-stroke" markerEnd="url(#arrow)" />
+              <path
+                d="M83 1 C83 28, 50 28, 50 3"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                vectorEffect="non-scaling-stroke"
+                markerEnd="url(#arrow)"
+              />
             </svg>
             <span className="graph-count mono">×{sentBack}</span>
           </div>
@@ -57,7 +74,11 @@ export default function FixLoop({ events }: { events: TraceEvent[] }) {
               <span className="mono muted">Round {i + 1}</span>
               <span>{r.issues === 0 ? "No issues" : `${r.issues} issue${r.issues === 1 ? "" : "s"} found`}</span>
               <span className={`pill ${r.verdict === "pass" ? "pass" : "fail"}`}>{r.verdict === "pass" ? "Pass" : "Needs work"}</span>
-              {r.reworked && <span className="round-arrow muted small"><ArrowRight size={14} strokeWidth={1.5} aria-hidden="true" /> Workhorse reworked</span>}
+              {r.reworked && (
+                <span className="round-arrow muted small">
+                  <ArrowRight size={14} strokeWidth={1.5} aria-hidden="true" /> Workhorse reworked
+                </span>
+              )}
             </li>
           ))}
         </ol>

@@ -63,16 +63,16 @@ catch-and-fix loop on demand. If the model is unreachable, a rule-based
 
 ## How the work is split (engine vs Gemini)
 
-| Work | Owner | Where |
-| --- | --- | --- |
-| Break the event into steps, name risks | Gemini (Mastermind) | `api/_lib/prompts.ts` |
-| Draft schedule, budget, checklist, summary | Gemini (Workhorse) | `api/_lib/prompts.ts` |
-| Attack the draft, find problems | Gemini (Devil's Advocate) | `api/_lib/prompts.ts` |
-| Validate sums, times, dates, per-guest spend | Code (deterministic) | `api/_lib/validators.ts` |
-| Repair budget totals, reflow the day, clamp dates | Code (deterministic) | `api/_lib/orchestrator.ts` |
-| Budget re-cuts ("Cut 10%") | Code (deterministic) | `api/budget-rework.ts` |
-| Rate limiting, caching, input validation | Code | `api/_lib/limits.ts`, `api/plan.ts` |
-| Numbers in the final summary | Code (from `plan.budget`, never model-written) | `api/_lib/orchestrator.ts` |
+| Work                                              | Owner                                          | Where                               |
+| ------------------------------------------------- | ---------------------------------------------- | ----------------------------------- |
+| Break the event into steps, name risks            | Gemini (Mastermind)                            | `api/_lib/prompts.ts`               |
+| Draft schedule, budget, checklist, summary        | Gemini (Workhorse)                             | `api/_lib/prompts.ts`               |
+| Attack the draft, find problems                   | Gemini (Devil's Advocate)                      | `api/_lib/prompts.ts`               |
+| Validate sums, times, dates, per-guest spend      | Code (deterministic)                           | `api/_lib/validators.ts`            |
+| Repair budget totals, reflow the day, clamp dates | Code (deterministic)                           | `api/_lib/orchestrator.ts`          |
+| Budget re-cuts ("Cut 10%")                        | Code (deterministic)                           | `api/budget-rework.ts`              |
+| Rate limiting, caching, input validation          | Code                                           | `api/_lib/limits.ts`, `api/plan.ts` |
+| Numbers in the final summary                      | Code (from `plan.budget`, never model-written) | `api/_lib/orchestrator.ts`          |
 
 The maths never goes through the model. Gemini writes language; code checks
 every number and fixes what it can deterministically.
@@ -90,20 +90,20 @@ every number and fixes what it can deterministically.
 
 ## Feature-to-file map
 
-| Feature | File |
-| --- | --- |
-| Plan endpoint (NDJSON stream) | `api/plan.ts` |
-| Review endpoint (re-critique an edited plan) | `api/review.ts` |
-| Budget rework endpoint (Cut 10%) | `api/budget-rework.ts` |
+| Feature                                                  | File                       |
+| -------------------------------------------------------- | -------------------------- |
+| Plan endpoint (NDJSON stream)                            | `api/plan.ts`              |
+| Review endpoint (re-critique an edited plan)             | `api/review.ts`            |
+| Budget rework endpoint (Cut 10%)                         | `api/budget-rework.ts`     |
 | Agent loop (Mastermind -> Workhorse -> Devil's Advocate) | `api/_lib/orchestrator.ts` |
-| Prompts (source of truth) | `api/_lib/prompts.ts` |
-| Schemas and input validation | `api/_lib/schemas.ts` |
-| Deterministic validators and repairs | `api/_lib/validators.ts` |
-| Rate limit and plan cache | `api/_lib/limits.ts` |
-| Offline fallback planner | `api/_lib/fallback.ts` |
-| Tests | `tests/` |
-| CI | `.github/workflows/ci.yml` |
-| Security policy | [SECURITY.md](SECURITY.md) |
+| Prompts (source of truth)                                | `api/_lib/prompts.ts`      |
+| Schemas and input validation                             | `api/_lib/schemas.ts`      |
+| Deterministic validators and repairs                     | `api/_lib/validators.ts`   |
+| Rate limit and plan cache                                | `api/_lib/limits.ts`       |
+| Offline fallback planner                                 | `api/_lib/fallback.ts`     |
+| Tests                                                    | `tests/`                   |
+| CI                                                       | `.github/workflows/ci.yml` |
+| Security policy                                          | [SECURITY.md](SECURITY.md) |
 
 ## How to run
 

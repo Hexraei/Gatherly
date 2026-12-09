@@ -31,12 +31,14 @@ const MAX_SPAN = 18 * 60;
 function checkBudgetSum(lines: BudgetLine[], budget: number): ValidatorFinding[] {
   const sum = lines.reduce((a, l) => a + l.amount, 0);
   if (sum === budget) return [];
-  return [{
-    code: "BUDGET_SUM",
-    severity: "critical",
-    area: "budget",
-    message: `Budget lines sum to ${sum} but the stated budget is ${budget} (off by ${sum - budget}).`,
-  }];
+  return [
+    {
+      code: "BUDGET_SUM",
+      severity: "critical",
+      area: "budget",
+      message: `Budget lines sum to ${sum} but the stated budget is ${budget} (off by ${sum - budget}).`,
+    },
+  ];
 }
 
 function checkBudgetLine(l: BudgetLine, budget: number): ValidatorFinding[] {
@@ -76,11 +78,7 @@ function checkBudgetLine(l: BudgetLine, budget: number): ValidatorFinding[] {
   return findings;
 }
 
-export function validateBudget(
-  lines: BudgetLine[],
-  budget: number,
-  guests: number,
-): ValidatorFinding[] {
+export function validateBudget(lines: BudgetLine[], budget: number, guests: number): ValidatorFinding[] {
   const findings: ValidatorFinding[] = [];
   findings.push(...checkBudgetSum(lines, budget));
   for (const l of lines) findings.push(...checkBudgetLine(l, budget));
@@ -266,10 +264,7 @@ export function repairBudgetSum(lines: BudgetLine[], budget: number): BudgetLine
   const sum = lines.reduce((a, l) => a + l.amount, 0);
   if (sum === budget || lines.length === 0) return lines;
   const fixed = lines.map((l) => ({ ...l }));
-  const target = fixed.reduce(
-    (best, l, i) => (/contingency/i.test(l.category) ? best : l.amount > fixed[best].amount ? i : best),
-    0,
-  );
+  const target = fixed.reduce((best, l, i) => (/contingency/i.test(l.category) ? best : l.amount > fixed[best].amount ? i : best), 0);
   fixed[target].amount = Math.max(0, fixed[target].amount + (budget - sum));
   return fixed;
 }

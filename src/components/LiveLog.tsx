@@ -9,7 +9,11 @@ function Elapsed() {
     const t = window.setInterval(() => setMs(performance.now() - start.current), 500);
     return () => window.clearInterval(t);
   }, []);
-  return <span className="mono elapsed" aria-hidden="true">{secs(ms)}</span>;
+  return (
+    <span className="mono elapsed" aria-hidden="true">
+      {secs(ms)}
+    </span>
+  );
 }
 
 export default function LiveLog({ events, running }: { events: TraceEvent[]; running: boolean }) {
@@ -29,7 +33,9 @@ export default function LiveLog({ events, running }: { events: TraceEvent[]; run
   return (
     <section className="card livelog" aria-labelledby="livelog-heading" aria-busy={running}>
       <div className="livelog-head">
-        <h2 id="livelog-heading" className="h3">The agents at work</h2>
+        <h2 id="livelog-heading" className="h3">
+          The agents at work
+        </h2>
         {running && <Elapsed />}
       </div>
 
@@ -54,7 +60,11 @@ export default function LiveLog({ events, running }: { events: TraceEvent[]; run
         {events.length === 0 && (
           <>
             <p className="mono faint">Starting the agents...</p>
-            <div className="skeleton" aria-hidden="true"><span /><span /><span /></div>
+            <div className="skeleton" aria-hidden="true">
+              <span />
+              <span />
+              <span />
+            </div>
           </>
         )}
         {events.map((e, i) => {

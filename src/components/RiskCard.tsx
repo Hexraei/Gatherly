@@ -16,7 +16,9 @@ export default function RiskCard({ risk }: { risk: Issue }) {
         <span className="risk-by small muted">Raised by Devil&apos;s Advocate</span>
       </div>
       <p className="risk-evidence">{risk.evidence}</p>
-      <p className="risk-fix"><span>Mitigation</span> {risk.suggestedFix}</p>
+      <p className="risk-fix">
+        <span>Mitigation</span> {risk.suggestedFix}
+      </p>
     </li>
   );
 }

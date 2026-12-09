@@ -48,12 +48,18 @@ describe("validateBudget", () => {
     expect(validateBudget(goodBudget, 10000, 50)).toEqual([]);
   });
   it("flags a wrong sum as critical", () => {
-    const lines = [{ category: "Food", amount: 6000 }, { category: "Contingency", amount: 1000 }];
+    const lines = [
+      { category: "Food", amount: 6000 },
+      { category: "Contingency", amount: 1000 },
+    ];
     const f = validateBudget(lines, 10000, 50);
     expect(f.some((x) => x.code === "BUDGET_SUM" && x.severity === "critical")).toBe(true);
   });
   it("flags missing contingency", () => {
-    const lines = [{ category: "Food", amount: 7000 }, { category: "Venue", amount: 3000 }];
+    const lines = [
+      { category: "Food", amount: 7000 },
+      { category: "Venue", amount: 3000 },
+    ];
     expect(validateBudget(lines, 10000, 50).some((x) => x.code === "NO_CONTINGENCY")).toBe(true);
   });
   it("flags unrealistic per-guest spend", () => {

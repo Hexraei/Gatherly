@@ -19,17 +19,44 @@ interface Spec {
   objections: Issue[];
 }
 
-const task = (t: string, phase: ChecklistItem["phase"], due: number, priority: ChecklistItem["priority"], category: string) => ({ task: t, phase, due, priority, category });
-const slot = (start: string, end: string, title: string, owner: string, notes?: string): ScheduleItem => ({ start, end, title, owner, notes });
-const line = (category: string, amount: number, min: number, target: number, notes: string): BudgetLine => ({ category, amount, min, target, notes });
+const task = (t: string, phase: ChecklistItem["phase"], due: number, priority: ChecklistItem["priority"], category: string) => ({
+  task: t,
+  phase,
+  due,
+  priority,
+  category,
+});
+const slot = (start: string, end: string, title: string, owner: string, notes?: string): ScheduleItem => ({
+  start,
+  end,
+  title,
+  owner,
+  notes,
+});
+const line = (category: string, amount: number, min: number, target: number, notes: string): BudgetLine => ({
+  category,
+  amount,
+  min,
+  target,
+  notes,
+});
 
 const SPECS: Spec[] = [
   {
     id: "birthday",
     label: "Birthday for 40",
-    input: { eventType: "birthday", budget: 50000, currency: "INR", guests: 40, startTime: "17:00", venueType: "indoor", notes: "Evening party with cake and music." },
+    input: {
+      eventType: "birthday",
+      budget: 50000,
+      currency: "INR",
+      guests: 40,
+      startTime: "17:00",
+      venueType: "indoor",
+      notes: "Evening party with cake and music.",
+    },
     inDays: 30,
-    summary: "An evening birthday for 40 guests: arrivals at 17:00, dinner at 19:00, cake at 20:30 and a close at 22:00. Food and venue take 70% of the budget and 6% is held as contingency.",
+    summary:
+      "An evening birthday for 40 guests: arrivals at 17:00, dinner at 19:00, cake at 20:30 and a close at 22:00. Food and venue take 70% of the budget and 6% is held as contingency.",
     schedule: [
       slot("15:30", "17:00", "Venue setup and sound check", "Venue team"),
       slot("17:00", "18:00", "Guests arrive, welcome drinks", "Host"),
@@ -57,16 +84,35 @@ const SPECS: Spec[] = [
       task("Share photos with guests", "after", 3, "low", "guests"),
     ],
     objections: [
-      { severity: "critical", area: "budget", evidence: "The first draft's budget lines added up to ₹54,000 against a ₹50,000 budget.", suggestedFix: "Trim food and venue so the lines add up to exactly ₹50,000." },
-      { severity: "major", area: "checklist", evidence: "No checklist item covers a first-aid kit or an emergency contact for 40 guests.", suggestedFix: "Add a safety item to the day-of tasks." },
+      {
+        severity: "critical",
+        area: "budget",
+        evidence: "The first draft's budget lines added up to ₹54,000 against a ₹50,000 budget.",
+        suggestedFix: "Trim food and venue so the lines add up to exactly ₹50,000.",
+      },
+      {
+        severity: "major",
+        area: "checklist",
+        evidence: "No checklist item covers a first-aid kit or an emergency contact for 40 guests.",
+        suggestedFix: "Add a safety item to the day-of tasks.",
+      },
     ],
   },
   {
     id: "wedding",
     label: "Wedding sangeet",
-    input: { eventType: "wedding", budget: 600000, currency: "INR", guests: 150, startTime: "18:00", venueType: "indoor", notes: "Sangeet night: live music, dance floor, dinner." },
+    input: {
+      eventType: "wedding",
+      budget: 600000,
+      currency: "INR",
+      guests: 150,
+      startTime: "18:00",
+      venueType: "indoor",
+      notes: "Sangeet night: live music, dance floor, dinner.",
+    },
     inDays: 60,
-    summary: "A sangeet night for 150 guests: welcome at 18:00, performances from 19:00, dinner at 21:00 and a dance floor until midnight. Catering is the biggest line at 35% and 5% is held as contingency.",
+    summary:
+      "A sangeet night for 150 guests: welcome at 18:00, performances from 19:00, dinner at 21:00 and a dance floor until midnight. Catering is the biggest line at 35% and 5% is held as contingency.",
     schedule: [
       slot("14:00", "17:30", "Stage, lighting and sound setup", "Decor team"),
       slot("18:00", "19:00", "Guests arrive, welcome drinks", "Family hosts"),
@@ -96,16 +142,35 @@ const SPECS: Spec[] = [
       task("Settle vendor balances", "after", 2, "medium", "payments"),
     ],
     objections: [
-      { severity: "critical", area: "schedule", evidence: "Dinner ran past the live music set, so the band would have played over service.", suggestedFix: "Move dinner to 21:00 and end the music set before it." },
-      { severity: "major", area: "budget", evidence: "The first draft left only 2% for contingency on a 150-guest event.", suggestedFix: "Hold at least 5% as a visible contingency line." },
+      {
+        severity: "critical",
+        area: "schedule",
+        evidence: "Dinner ran past the live music set, so the band would have played over service.",
+        suggestedFix: "Move dinner to 21:00 and end the music set before it.",
+      },
+      {
+        severity: "major",
+        area: "budget",
+        evidence: "The first draft left only 2% for contingency on a 150-guest event.",
+        suggestedFix: "Hold at least 5% as a visible contingency line.",
+      },
     ],
   },
   {
     id: "corporate",
     label: "Product launch",
-    input: { eventType: "corporate", budget: 300000, currency: "INR", guests: 120, startTime: "10:00", venueType: "indoor", notes: "Product launch with a demo stage and press seating." },
+    input: {
+      eventType: "corporate",
+      budget: 300000,
+      currency: "INR",
+      guests: 120,
+      startTime: "10:00",
+      venueType: "indoor",
+      notes: "Product launch with a demo stage and press seating.",
+    },
     inDays: 40,
-    summary: "A morning product launch for 120 guests: registration at 10:00, keynote at 10:45, live demos at 11:30 and press Q and A before lunch. Venue and AV take 30% and 8% is held as contingency.",
+    summary:
+      "A morning product launch for 120 guests: registration at 10:00, keynote at 10:45, live demos at 11:30 and press Q and A before lunch. Venue and AV take 30% and 8% is held as contingency.",
     schedule: [
       slot("07:30", "09:45", "Stage, AV and demo stations setup", "Production crew"),
       slot("09:45", "10:45", "Registration and press check-in", "Event staff"),
@@ -133,8 +198,18 @@ const SPECS: Spec[] = [
       task("Settle vendor invoices", "after", 7, "low", "payments"),
     ],
     objections: [
-      { severity: "major", area: "schedule", evidence: "The demos started before registration closed, so press would miss the keynote.", suggestedFix: "Give registration a full hour and start the keynote after it." },
-      { severity: "major", area: "budget", evidence: "The first draft had no line for press outreach, a core part of a launch.", suggestedFix: "Add a press and invites line." },
+      {
+        severity: "major",
+        area: "schedule",
+        evidence: "The demos started before registration closed, so press would miss the keynote.",
+        suggestedFix: "Give registration a full hour and start the keynote after it.",
+      },
+      {
+        severity: "major",
+        area: "budget",
+        evidence: "The first draft had no line for press outreach, a core part of a launch.",
+        suggestedFix: "Add a press and invites line.",
+      },
     ],
   },
   {
@@ -142,7 +217,8 @@ const SPECS: Spec[] = [
     label: "College fest for 300",
     input: { eventType: "college_fest", budget: 80000, currency: "INR", guests: 300, startTime: "09:00", venueType: "outdoor", notes: "" },
     inDays: 35,
-    summary: "A one-day fest for 300 students: gates at 09:00, a stage programme from 11:00, food stalls through the afternoon and a headline act at 17:00. Food is the biggest line at 45% and 10% is held as contingency.",
+    summary:
+      "A one-day fest for 300 students: gates at 09:00, a stage programme from 11:00, food stalls through the afternoon and a headline act at 17:00. Food is the biggest line at 45% and 10% is held as contingency.",
     schedule: [
       slot("07:00", "09:00", "Stage, sound and stall setup", "Organising team"),
       slot("09:00", "11:00", "Gates open, registration, food stalls", "Volunteers"),
@@ -169,9 +245,24 @@ const SPECS: Spec[] = [
       task("Settle vendor payments", "after", 3, "low", "payments"),
     ],
     objections: [
-      { severity: "critical", area: "budget", evidence: "The first draft's budget lines added up to ₹94,400 against an ₹80,000 budget.", suggestedFix: "Cut stage and food lines so they add up to exactly ₹80,000." },
-      { severity: "critical", area: "schedule", evidence: "Venue setup overlapped the gate opening, with stalls still being built as guests arrived.", suggestedFix: "Finish setup by 09:00, before the gates open." },
-      { severity: "major", area: "checklist", evidence: "No checklist item covers safety or first aid for 300 people.", suggestedFix: "Add a first-aid desk to the before tasks." },
+      {
+        severity: "critical",
+        area: "budget",
+        evidence: "The first draft's budget lines added up to ₹94,400 against an ₹80,000 budget.",
+        suggestedFix: "Cut stage and food lines so they add up to exactly ₹80,000.",
+      },
+      {
+        severity: "critical",
+        area: "schedule",
+        evidence: "Venue setup overlapped the gate opening, with stalls still being built as guests arrived.",
+        suggestedFix: "Finish setup by 09:00, before the gates open.",
+      },
+      {
+        severity: "major",
+        area: "checklist",
+        evidence: "No checklist item covers safety or first aid for 300 people.",
+        suggestedFix: "Add a first-aid desk to the before tasks.",
+      },
     ],
   },
 ];
@@ -192,13 +283,22 @@ export const FORM_EXAMPLES = SPECS.map((s) => ({
 const AFTER = ["Mastermind is breaking the event into steps.", "Workhorse drafted the plan.", "Workhorse drafted the plan again."];
 
 function traceFor(objections: Issue[]): TraceEvent[] {
-  const e = (t: number, agent: TraceEvent["agent"], kind: string, message: string, round: number, extra: Partial<TraceEvent> = {}): TraceEvent => ({ t, agent, kind, message, round, ...extra });
+  const e = (
+    t: number,
+    agent: TraceEvent["agent"],
+    kind: string,
+    message: string,
+    round: number,
+    extra: Partial<TraceEvent> = {},
+  ): TraceEvent => ({ t, agent, kind, message, round, ...extra });
   return [
     e(900, "mastermind", "start", AFTER[0], 0),
     e(2600, "mastermind", "plan", "Plan: schedule, then budget, then checklist.", 0),
     e(7400, "workhorse", "draft", AFTER[1], 0),
     e(7600, "system", "validation", "Automatic checks found no arithmetic errors.", 0),
-    e(12100, "devils_advocate", "issues", `Round 1: ${objections.length} issue${objections.length === 1 ? "" : "s"} found.`, 0, { issues: objections }),
+    e(12100, "devils_advocate", "issues", `Round 1: ${objections.length} issue${objections.length === 1 ? "" : "s"} found.`, 0, {
+      issues: objections,
+    }),
     e(12200, "workhorse", "rework", "Round 1: reworking the plan.", 1),
     e(16300, "workhorse", "draft", AFTER[2], 1),
     e(16500, "system", "validation", "Automatic checks found no arithmetic errors.", 1),

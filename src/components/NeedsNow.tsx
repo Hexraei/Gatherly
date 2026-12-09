@@ -14,7 +14,11 @@ export default function NeedsNow({ checklist, risks }: { checklist: ChecklistIte
         <ol className="needs">
           {items.map((n, i) => (
             <li key={i}>
-              {n.kind === "risk" ? <ShieldAlert size={16} strokeWidth={1.5} aria-hidden="true" /> : <Square size={16} strokeWidth={1.5} aria-hidden="true" />}
+              {n.kind === "risk" ? (
+                <ShieldAlert size={16} strokeWidth={1.5} aria-hidden="true" />
+              ) : (
+                <Square size={16} strokeWidth={1.5} aria-hidden="true" />
+              )}
               <div>
                 <p>{n.title}</p>
                 <p className="muted small">{n.reason}</p>

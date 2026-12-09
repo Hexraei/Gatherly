@@ -8,7 +8,15 @@ const ROWS: [string, string][] = [
   ["Esc", "Close a popover"],
 ];
 
-export default function ShortcutHelp({ onClose, enabled, onToggle }: { onClose: () => void; enabled: boolean; onToggle: (on: boolean) => void }) {
+export default function ShortcutHelp({
+  onClose,
+  enabled,
+  onToggle,
+}: {
+  onClose: () => void;
+  enabled: boolean;
+  onToggle: (on: boolean) => void;
+}) {
   const ref = useRef<HTMLDivElement>(null);
   useDialog(ref, onClose);
   return (
@@ -26,7 +34,9 @@ export default function ShortcutHelp({ onClose, enabled, onToggle }: { onClose: 
           </div>
         ))}
       </dl>
-      <button className="btn" onClick={onClose}>Close</button>
+      <button className="btn" onClick={onClose}>
+        Close
+      </button>
     </div>
   );
 }

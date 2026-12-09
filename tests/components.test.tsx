@@ -24,13 +24,19 @@ const result: PlanResult = {
     budget: [{ category: "Venue", amount: 25000 }],
     checklist: [{ task: "Book", phase: "before", due: "2029-12-30", priority: "high", category: "venue" }],
   },
-  trace: [], risks: [], source: "gemini", rounds: 0, demoSeeded: false,
+  trace: [],
+  risks: [],
+  source: "gemini",
+  rounds: 0,
+  demoSeeded: false,
 };
 const saved = (id: string): SavedPlan => ({ id, savedAt: Date.now(), input, result });
 
 describe("SavedPlans", () => {
   it("opens and deletes by plan, and closes on Escape", () => {
-    const onOpen = vi.fn(), onRemove = vi.fn(), onClose = vi.fn();
+    const onOpen = vi.fn(),
+      onRemove = vi.fn(),
+      onClose = vi.fn();
     render(<SavedPlans plans={[saved("a"), saved("b")]} onOpen={onOpen} onRemove={onRemove} onClose={onClose} onNew={vi.fn()} />);
     fireEvent.click(screen.getAllByRole("button", { name: /^birthday for 30/i })[1]);
     expect(onOpen).toHaveBeenCalledWith(expect.objectContaining({ id: "b" }));

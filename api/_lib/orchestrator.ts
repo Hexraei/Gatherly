@@ -1,14 +1,6 @@
 import { buildPrompt, callModel } from "./agents.js";
 import { logEvent } from "./log.js";
-import {
-  IssuesResponseSchema,
-  PlanSchema,
-  StepsResponseSchema,
-  type Issue,
-  type Plan,
-  type PlanInput,
-  type Step,
-} from "./schemas.js";
+import { IssuesResponseSchema, PlanSchema, StepsResponseSchema, type Issue, type Plan, type PlanInput, type Step } from "./schemas.js";
 import { fallbackPlan } from "./fallback.js";
 import {
   reflowSchedule,
@@ -24,17 +16,7 @@ import {
 export interface TraceEvent {
   t: number; // ms since start
   agent: "mastermind" | "workhorse" | "devils_advocate" | "system";
-  kind:
-    | "start"
-    | "plan"
-    | "draft"
-    | "validation"
-    | "issues"
-    | "rework"
-    | "seeded_errors"
-    | "fallback"
-    | "done"
-    | "error";
+  kind: "start" | "plan" | "draft" | "validation" | "issues" | "rework" | "seeded_errors" | "fallback" | "done" | "error";
   message: string;
   round?: number;
   issues?: Issue[];
@@ -95,10 +77,7 @@ function callTimeoutMs(ctx: Ctx): number {
 /** Inject deliberate mistakes so judges can watch the Devil's Advocate catch them. */
 export function seedErrors(plan: Plan, input: PlanInput): Plan {
   const p: Plan = JSON.parse(JSON.stringify(plan));
-  const idx = p.budget.reduce(
-    (best, l, i) => (/contingency/i.test(l.category) ? best : l.amount > p.budget[best].amount ? i : best),
-    0,
-  );
+  const idx = p.budget.reduce((best, l, i) => (/contingency/i.test(l.category) ? best : l.amount > p.budget[best].amount ? i : best), 0);
   p.budget[idx].amount += Math.max(1, Math.round(input.budget * 0.18));
   if (p.schedule.length >= 2) {
     p.schedule.sort((a, b) => a.start.localeCompare(b.start));
@@ -117,12 +96,24 @@ function defaultSteps(): Step[] {
   return [
     { id: "schedule", title: "Draft the schedule", goal: "Timeline with setup and teardown, no overlaps.", dependsOn: [] },
     { id: "budget", title: "Split the budget", goal: "Categories summing exactly to the budget with contingency.", dependsOn: [] },
-    { id: "checklist", title: "Build the checklist", goal: "Before, day-of and after tasks covering venue, food, permissions, safety, contingency.", dependsOn: [] },
+    {
+      id: "checklist",
+      title: "Build the checklist",
+      goal: "Before, day-of and after tasks covering venue, food, permissions, safety, contingency.",
+      dependsOn: [],
+    },
   ];
 }
 
 function stepFor(steps: Step[], d: Deliverable): Step {
-  return steps.find((s) => s.id === d || s.title.toLowerCase().includes(d)) ?? { id: d, title: `Produce the ${d}`, goal: `Produce the ${d}.`, dependsOn: [] };
+  return (
+    steps.find((s) => s.id === d || s.title.toLowerCase().includes(d)) ?? {
+      id: d,
+      title: `Produce the ${d}`,
+      goal: `Produce the ${d}.`,
+      dependsOn: [],
+    }
+  );
 }
 
 async function mastermindPlan(ctx: Ctx): Promise<Step[]> {
@@ -138,7 +129,12 @@ async function mastermindPlan(ctx: Ctx): Promise<Step[]> {
     return steps;
   } catch (err) {
     logEvent("agent_error", { agent: "mastermind", reason: errReason(err) });
-    ctx.emit({ agent: "mastermind", kind: "error", message: "Mastermind output failed validation; using the standard step list.", round: 0 });
+    ctx.emit({
+      agent: "mastermind",
+      kind: "error",
+      message: "Mastermind output failed validation; using the standard step list.",
+      round: 0,
+    });
     return defaultSteps();
   }
 }
@@ -211,9 +207,7 @@ async function draftPlan(
     budget: plan.budget.length ? plan.budget : undefined,
     checklist: plan.checklist.length ? plan.checklist : undefined,
   });
-  const partials = await Promise.all(
-    deliverables.map((d) => draftDeliverable(ctx, stepFor(steps, d), d, prior, issuesToFix, round)),
-  );
+  const partials = await Promise.all(deliverables.map((d) => draftDeliverable(ctx, stepFor(steps, d), d, prior, issuesToFix, round)));
   mergePartials(plan, partials);
   fillPlanGaps(ctx, plan);
 }
@@ -311,7 +305,8 @@ function buildSummary(plan: Plan, input: PlanInput, rounds: number, remainingCou
     `in ${plan.schedule.length} slots and the checklist has ${plan.checklist.length} tasks.`;
   if (remainingCount === 0 && rounds === 0) s += " The Devil's Advocate found no blocking issues.";
   else if (remainingCount === 0) s += ` Checked and fixed by the Devil's Advocate in ${rounds} round${rounds > 1 ? "s" : ""}.`;
-  else s += ` ${remainingCount} issue${remainingCount > 1 ? "s" : ""} left for the organiser after ${rounds} fix round${rounds > 1 ? "s" : ""}, see Risks.`;
+  else
+    s += ` ${remainingCount} issue${remainingCount > 1 ? "s" : ""} left for the organiser after ${rounds} fix round${rounds > 1 ? "s" : ""}, see Risks.`;
   return s;
 }
 

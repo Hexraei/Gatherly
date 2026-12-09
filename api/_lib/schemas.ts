@@ -1,14 +1,7 @@
 import { z } from "zod";
 import { todayStr } from "./validators.js";
 
-export const EVENT_TYPES = [
-  "college_fest",
-  "workshop",
-  "birthday",
-  "wedding",
-  "corporate",
-  "other",
-] as const;
+export const EVENT_TYPES = ["college_fest", "workshop", "birthday", "wedding", "corporate", "other"] as const;
 
 export const PlanInputSchema = z.object({
   eventType: z.enum(EVENT_TYPES),
@@ -18,9 +11,15 @@ export const PlanInputSchema = z.object({
     .regex(/^\d{4}-\d{2}-\d{2}$/, "date must be YYYY-MM-DD")
     .refine((d) => d >= todayStr(), "date cannot be in the past"),
   budget: z.number().int().min(500, "budget too small").max(10_000_000, "budget too large"),
-  currency: z.string().regex(/^[A-Z]{3}$/).default("INR"),
+  currency: z
+    .string()
+    .regex(/^[A-Z]{3}$/)
+    .default("INR"),
   guests: z.number().int().min(1).max(5000),
-  startTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).optional(),
+  startTime: z
+    .string()
+    .regex(/^([01]\d|2[0-3]):[0-5]\d$/)
+    .optional(),
   venueType: z.enum(["indoor", "outdoor", "unsure"]).optional(),
   notes: z.string().max(500).optional(),
   demoMode: z.boolean().optional(),

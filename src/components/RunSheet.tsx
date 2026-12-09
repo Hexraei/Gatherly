@@ -4,7 +4,12 @@ import { planTitle } from "./SavedPlans";
 
 // A day-of page: one table, plain black on white when printed.
 export default function RunSheet({ plan, input }: { plan: Plan; input: PlanInputPayload }) {
-  const longDate = new Date(`${input.date}T00:00:00`).toLocaleDateString("en", { weekday: "long", month: "long", day: "numeric", year: "numeric" });
+  const longDate = new Date(`${input.date}T00:00:00`).toLocaleDateString("en", {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+  });
   const dayOf = plan.checklist.filter((c) => c.phase === "day_of");
   return (
     <div className="stack">
@@ -18,17 +23,28 @@ export default function RunSheet({ plan, input }: { plan: Plan; input: PlanInput
         <header className="rs-head">
           <p className="rs-kicker">Run sheet</p>
           <h3 className="rs-title">{planTitle(input)}</h3>
-          <p className="rs-meta">{longDate} · {input.guests.toLocaleString("en-IN")} guests{input.startTime ? ` · starts ${input.startTime}` : ""}</p>
+          <p className="rs-meta">
+            {longDate} · {input.guests.toLocaleString("en-IN")} guests{input.startTime ? ` · starts ${input.startTime}` : ""}
+          </p>
         </header>
         <table className="rs-table">
           <thead>
-            <tr><th scope="col">Time</th><th scope="col">What happens</th><th scope="col">Owner</th></tr>
+            <tr>
+              <th scope="col">Time</th>
+              <th scope="col">What happens</th>
+              <th scope="col">Owner</th>
+            </tr>
           </thead>
           <tbody>
             {plan.schedule.map((s, i) => (
               <tr key={i}>
-                <td className="mono">{s.start}&ndash;{s.end}</td>
-                <td><strong>{s.title}</strong>{s.notes ? <span className="rs-note">{s.notes}</span> : null}</td>
+                <td className="mono">
+                  {s.start}&ndash;{s.end}
+                </td>
+                <td>
+                  <strong>{s.title}</strong>
+                  {s.notes ? <span className="rs-note">{s.notes}</span> : null}
+                </td>
                 <td>{s.owner}</td>
               </tr>
             ))}
@@ -39,7 +55,9 @@ export default function RunSheet({ plan, input }: { plan: Plan; input: PlanInput
             <h4>On the day</h4>
             <ul>
               {dayOf.map((c, i) => (
-                <li key={i}><span className="rs-box" aria-hidden="true" /> {c.task}</li>
+                <li key={i}>
+                  <span className="rs-box" aria-hidden="true" /> {c.task}
+                </li>
               ))}
             </ul>
           </section>

@@ -35,13 +35,7 @@ export function extractJson(text: string): unknown {
   return JSON.parse(t.slice(first, last + 1));
 }
 
-async function callGeminiOnce(
-  prompt: string,
-  schemaName: string,
-  apiKey: string,
-  model: string,
-  timeoutMs: number,
-): Promise<unknown> {
+async function callGeminiOnce(prompt: string, schemaName: string, apiKey: string, model: string, timeoutMs: number): Promise<unknown> {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -74,11 +68,7 @@ async function callGeminiOnce(
 }
 
 /** Call the model with one retry, failing over to the backup key on rate limits. */
-export async function callModel(
-  prompt: string,
-  schemaName: string,
-  opts: CallModelOptions,
-): Promise<unknown> {
+export async function callModel(prompt: string, schemaName: string, opts: CallModelOptions): Promise<unknown> {
   const keys = opts.apiKeys.filter(Boolean);
   if (keys.length === 0) throw new ModelError("no_api_key");
   const timeoutMs = opts.timeoutMs ?? 15_000;

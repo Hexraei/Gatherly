@@ -36,7 +36,9 @@ export default function BudgetCut({ input, plan, onApply }: { input: PlanInputPa
         <div className="cut-bar">
           <div className="seg" role="group" aria-label="How much to cut">
             {CUT_OPTIONS.map((p) => (
-              <button key={p} type="button" aria-pressed={percent === p} onClick={() => setPercent(p)} disabled={busy}>{p}%</button>
+              <button key={p} type="button" aria-pressed={percent === p} onClick={() => setPercent(p)} disabled={busy}>
+                {p}%
+              </button>
             ))}
           </div>
           <button className="btn" onClick={() => void run()} disabled={busy} aria-label={`Cut budget by ${percent} percent`}>
@@ -55,21 +57,35 @@ export default function BudgetCut({ input, plan, onApply }: { input: PlanInputPa
 
       {preview && (
         <div className="cut-preview card">
-          <h3 ref={headingRef} tabIndex={-1} className="h3">Preview: cut {percent}%</h3>
+          <h3 ref={headingRef} tabIndex={-1} className="h3">
+            Preview: cut {percent}%
+          </h3>
           <p className="muted">
-            Saves {money(saved)}, which leaves {money(preview.spare)} of the {money(input.budget)} budget unspent. No line goes below its floor, and the contingency line is kept.
+            Saves {money(saved)}, which leaves {money(preview.spare)} of the {money(input.budget)} budget unspent. No line goes below its
+            floor, and the contingency line is kept.
           </p>
           <table className="btable cut-table">
             <caption className="sr-only">Budget lines before and after the cut</caption>
             <thead>
-              <tr><th scope="col">Category</th><th scope="col" className="num-col">Before</th><th scope="col" className="num-col">After</th></tr>
+              <tr>
+                <th scope="col">Category</th>
+                <th scope="col" className="num-col">
+                  Before
+                </th>
+                <th scope="col" className="num-col">
+                  After
+                </th>
+              </tr>
             </thead>
             <tbody>
               {changes.map((c) => (
                 <tr key={c.category}>
                   <th scope="row">{c.category}</th>
                   <td className="num-col mono muted">{money(c.before)}</td>
-                  <td className="num-col mono">{money(c.after)}{c.after === c.before && <span className="muted small"> kept</span>}</td>
+                  <td className="num-col mono">
+                    {money(c.after)}
+                    {c.after === c.before && <span className="muted small"> kept</span>}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -77,13 +93,25 @@ export default function BudgetCut({ input, plan, onApply }: { input: PlanInputPa
           {worthShowing(preview.issues).length > 0 && (
             <ul className="cut-issues" aria-label="Problems the cut would cause">
               {worthShowing(preview.issues).map((i) => (
-                <li key={i.code}><span className="pill warn">{i.severity}</span> {i.message}</li>
+                <li key={i.code}>
+                  <span className="pill warn">{i.severity}</span> {i.message}
+                </li>
               ))}
             </ul>
           )}
           <div className="actions">
-            <button className="btn primary" onClick={() => { onApply(preview.plan); setPreview(null); }}>Apply the cut</button>
-            <button className="btn" onClick={() => setPreview(null)}>Discard</button>
+            <button
+              className="btn primary"
+              onClick={() => {
+                onApply(preview.plan);
+                setPreview(null);
+              }}
+            >
+              Apply the cut
+            </button>
+            <button className="btn" onClick={() => setPreview(null)}>
+              Discard
+            </button>
           </div>
         </div>
       )}
