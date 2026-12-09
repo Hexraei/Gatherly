@@ -73,6 +73,7 @@ export function loadSaved(): SavedPlan[] {
       })
       .slice(0, MAX_SAVED);
   } catch {
+    // Blocked storage or corrupt JSON: start with an empty list rather than breaking the page.
     return [];
   }
 }
@@ -82,6 +83,7 @@ function write(list: SavedPlan[]): boolean {
     localStorage.setItem(KEY, JSON.stringify(list));
     return true;
   } catch {
+    // Quota exceeded or storage blocked: the caller shows its "could not save" message from this false.
     return false;
   }
 }

@@ -23,7 +23,7 @@ export function useTheme() {
     try {
       localStorage.setItem(KEY, next);
     } catch {
-      // storage blocked; the choice lasts for this visit
+      // Storage is blocked (private mode, policy), so the choice lasts for this visit only.
     }
     setTheme(next);
   }, []);

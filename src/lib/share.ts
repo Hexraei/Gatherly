@@ -30,6 +30,7 @@ async function pipe(
   limit = Infinity,
 ): Promise<Uint8Array> {
   const writer = stream.writable.getWriter();
+  // A write or close failure surfaces as an error on the readable side below, which is where it is handled.
   void writer
     .write(bytes)
     .then(() => writer.close())
@@ -67,6 +68,7 @@ export async function decodeShare(token: string): Promise<SharedPlan | null> {
     const raw = await pipe(b64u.dec(token), new DecompressionStream("deflate-raw"), MAX_JSON);
     return parseShared(JSON.parse(new TextDecoder().decode(raw)));
   } catch {
+    // Bad base64, bad deflate, bad JSON or over the size cap: a broken link is treated as no link at all.
     return null;
   }
 }
@@ -117,30 +119,32 @@ export function parseIssue(r: unknown): Issue | null {
   return severity && area && evidence && suggestedFix ? { severity, area, evidence, suggestedFix } : null;
 }
 
-function parseInput(i: unknown): PlanInputPayload | null {
-  if (!isObj(i)) return null;
+/** The required fields of a plan request. Optional ones are read by `parseInputExtras`. */
+function parseInputCore(i: Obj) {
   const eventType = text(i.eventType, 40);
-  const eventTypeOther = optText(i.eventTypeOther, 60);
   const date = matching(i.date, DATE);
   const budget = whole(i.budget, BUDGET_MIN, BUDGET_MAX);
   const currency = pick(i.currency, CURRENCIES);
   const guests = whole(i.guests, GUESTS_MIN, GUESTS_MAX);
+  return eventType && date && budget !== null && currency && guests !== null ? { eventType, date, budget, currency, guests } : null;
+}
+
+/** The optional fields: absent is fine (undefined), present but invalid rejects the whole input (null). */
+function parseInputExtras(i: Obj) {
+  const eventTypeOther = optText(i.eventTypeOther, 60);
   const startTime = optMatching(i.startTime, TIME);
   const venueType = optText(i.venueType, 20);
   const notes = optText(i.notes, 500);
-  if (
-    !eventType ||
-    eventTypeOther === null ||
-    !date ||
-    budget === null ||
-    !currency ||
-    guests === null ||
-    startTime === null ||
-    venueType === null ||
-    notes === null
-  )
-    return null;
-  return { eventType, eventTypeOther, date, budget, currency, guests, startTime, venueType, notes };
+  return eventTypeOther !== null && startTime !== null && venueType !== null && notes !== null
+    ? { eventTypeOther, startTime, venueType, notes }
+    : null;
+}
+
+function parseInput(i: unknown): PlanInputPayload | null {
+  if (!isObj(i)) return null;
+  const core = parseInputCore(i);
+  const extras = parseInputExtras(i);
+  return core && extras ? { ...core, ...extras } : null;
 }
 
 function parseSlot(s: unknown): ScheduleItem | null {
