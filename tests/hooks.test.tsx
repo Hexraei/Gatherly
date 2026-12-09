@@ -75,6 +75,66 @@ describe("usePlanRun", () => {
   });
 });
 
+describe("usePlanRun cancellation", () => {
+  it("aborts the old request when a new run starts and ignores everything the old one does afterwards", async () => {
+    const signals: AbortSignal[] = [];
+    let release: (r: PlanResult) => void = () => {};
+    streamPlan.mockImplementationOnce(
+      (_p, onEvent: (e: TraceEvent) => void, signal: AbortSignal) =>
+        new Promise<PlanResult>((resolve) => {
+          signals.push(signal);
+          release = (r) => {
+            onEvent(ev(9));
+            resolve(r);
+          };
+        }),
+    );
+    streamPlan.mockImplementationOnce(async (_p, _e, signal: AbortSignal) => {
+      signals.push(signal);
+      return result;
+    });
+    const onDone = vi.fn();
+    const { result: hook } = renderHook(() => usePlanRun(onDone));
+    let first: Promise<void> = Promise.resolve();
+    act(() => {
+      first = hook.current.run(payload);
+    });
+    await act(async () => void (await hook.current.run(payload)));
+    expect(signals[0].aborted).toBe(true);
+    expect(onDone).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      release(result);
+      await first;
+    });
+    expect(onDone).toHaveBeenCalledTimes(1);
+    expect(hook.current.events).toEqual([]);
+  });
+
+  it("settle aborts the request in flight", async () => {
+    let signal: AbortSignal | undefined;
+    streamPlan.mockImplementation((_p, _e, s: AbortSignal) => {
+      signal = s;
+      return new Promise<PlanResult>(() => {});
+    });
+    const { result: hook } = renderHook(() => usePlanRun(vi.fn()));
+    act(() => void hook.current.run(payload));
+    act(() => hook.current.settle());
+    expect(signal?.aborted).toBe(true);
+  });
+
+  it("aborts on unmount", () => {
+    let signal: AbortSignal | undefined;
+    streamPlan.mockImplementation((_p, _e, s: AbortSignal) => {
+      signal = s;
+      return new Promise<PlanResult>(() => {});
+    });
+    const { result: hook, unmount } = renderHook(() => usePlanRun(vi.fn()));
+    act(() => void hook.current.run(payload));
+    unmount();
+    expect(signal?.aborted).toBe(true);
+  });
+});
+
 describe("useShortcuts", () => {
   const setup = (over: Partial<Parameters<typeof useShortcuts>[0]> = {}) => {
     const p = { enabled: true, inResult: true, views: 6, canShare: true, onView: vi.fn(), onShare: vi.fn(), onHelp: vi.fn(), ...over };

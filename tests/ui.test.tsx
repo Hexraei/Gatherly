@@ -71,7 +71,7 @@ const payload: PlanInputPayload = { eventType: "birthday", date: "2030-01-01", b
 describe("streamPlan", () => {
   it("reassembles lines split across chunks and returns the result", async () => {
     const ev = JSON.stringify({ agent: "mastermind", kind: "start", message: "hi", t: 1 });
-    const res = JSON.stringify({ type: "result", plan: {}, trace: [], risks: [], source: "gemini", rounds: 0, demoSeeded: false });
+    const res = JSON.stringify({ type: "result", plan: { summary: "s", schedule: [], budget: [], checklist: [] }, trace: [], risks: [], source: "gemini", rounds: 0, demoSeeded: false });
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(ndjsonResponse([ev.slice(0, 10), ev.slice(10) + "\n" + res + "\n"])));
     const seen: string[] = [];
     const out = await streamPlan(payload, (e) => seen.push(e.message));
@@ -87,6 +87,37 @@ describe("streamPlan", () => {
     const err = await streamPlan(payload, () => {}).catch((e: unknown) => e);
     expect(err).toBeInstanceOf(PlanError);
     expect((err as PlanError).retryAfterSeconds).toBe(42);
+  });
+});
+
+describe("streamPlan failures and cancellation", () => {
+  it("says the response was cut off on a broken line", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(ndjsonResponse(['{"agent":"mastermind"\n'])));
+    const err = await streamPlan(payload, () => {}).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(PlanError);
+    expect((err as PlanError).message).toBe("The response was cut off. Please try again.");
+  });
+
+  it("rejects a result that is not a plan", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(ndjsonResponse([JSON.stringify({ type: "result", plan: {} }) + "\n"])));
+    const err = await streamPlan(payload, () => {}).catch((e: unknown) => e);
+    expect((err as PlanError).message).toMatch(/cut off/);
+  });
+
+  it("passes the abort signal to fetch and rethrows the abort untouched", async () => {
+    const f = vi.fn().mockRejectedValue(new DOMException("aborted", "AbortError"));
+    vi.stubGlobal("fetch", f);
+    const c = new AbortController();
+    c.abort();
+    const err = await streamPlan(payload, () => {}, c.signal).catch((e: unknown) => e);
+    expect(f.mock.calls[0][1].signal).toBe(c.signal);
+    expect((err as Error).name).toBe("AbortError");
+  });
+
+  it("joins validation details for the plan endpoint", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({ details: [{ message: "a" }, { message: "b" }] }), { status: 400 })));
+    const err = await streamPlan(payload, () => {}).catch((e: unknown) => e);
+    expect((err as PlanError).message).toBe("a b");
   });
 });
 

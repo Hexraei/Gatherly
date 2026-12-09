@@ -1,3 +1,6 @@
+import { parseErrorResponse, PlanError } from "./plan-error";
+import { isObj } from "./share";
+
 export interface PlanInputPayload {
   eventType: string;
   eventTypeOther?: string;
@@ -68,43 +71,46 @@ export interface PlanResult {
   demoSeeded: boolean;
 }
 
-export class PlanError extends Error {
-  constructor(
-    message: string,
-    readonly retryAfterSeconds?: number,
-  ) {
-    super(message);
-  }
-}
+export { PlanError };
 
-export async function streamPlan(
-  input: PlanInputPayload,
-  onEvent: (e: TraceEvent) => void,
-): Promise<PlanResult> {
+const AGENT_NAMES = ["mastermind", "workhorse", "devils_advocate", "system"];
+const isEvent = (x: unknown): x is TraceEvent =>
+  isObj(x) &&
+  typeof x.t === "number" &&
+  typeof x.message === "string" &&
+  typeof x.kind === "string" &&
+  typeof x.agent === "string" &&
+  AGENT_NAMES.includes(x.agent);
+const isResult = (x: unknown): x is PlanResult =>
+  isObj(x) &&
+  isObj(x.plan) &&
+  Array.isArray(x.plan.schedule) &&
+  Array.isArray(x.plan.budget) &&
+  Array.isArray(x.plan.checklist) &&
+  Array.isArray(x.trace) &&
+  Array.isArray(x.risks);
+
+const CUT_OFF = "The response was cut off. Please try again.";
+
+/** Streams a plan. Aborting `signal` stops the request and rejects with an AbortError, which callers should ignore. */
+export async function streamPlan(input: PlanInputPayload, onEvent: (e: TraceEvent) => void, signal?: AbortSignal): Promise<PlanResult> {
   let res: Response;
   try {
     res = await fetch("/api/plan", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify(input),
+      signal,
     });
-  } catch {
+  } catch (err) {
+    if (signal?.aborted) throw err;
     throw new PlanError("Could not reach the planner. Check your connection and try again.");
   }
   if (!res.ok || !res.body) {
-    let detail = `Request failed (${res.status}).`;
-    let retry: number | undefined;
-    try {
-      const data = (await res.json()) as { error?: string; retryAfterSeconds?: number; details?: { message: string }[] };
-      if (data.details?.length) detail = data.details.map((d) => d.message).join(" ");
-      else if (data.error === "rate_limited") {
-        retry = data.retryAfterSeconds ?? 30;
-        detail = "Too many requests. Please wait before planning again.";
-      }
-    } catch {
-      // keep default
-    }
-    throw new PlanError(detail, retry);
+    throw await parseErrorResponse(res, {
+      failed: `Request failed (${res.status}).`,
+      rateLimited: "Too many requests. Please wait before planning again.",
+    });
   }
   const reader = res.body.getReader();
   const decoder = new TextDecoder();
@@ -119,10 +125,18 @@ export async function streamPlan(
       const line = buffer.slice(0, nl).trim();
       buffer = buffer.slice(nl + 1);
       if (!line) continue;
-      const msg = JSON.parse(line);
-      if (msg.type === "result") result = msg as PlanResult;
-      else if (msg.type === "error") throw new Error(msg.message ?? "Plan failed.");
-      else onEvent(msg as TraceEvent);
+      let msg: unknown;
+      try {
+        msg = JSON.parse(line);
+      } catch {
+        throw new PlanError(CUT_OFF);
+      }
+      if (!isObj(msg)) throw new PlanError(CUT_OFF);
+      if (msg.type === "result") {
+        if (!isResult(msg)) throw new PlanError(CUT_OFF);
+        result = msg;
+      } else if (msg.type === "error") throw new Error(typeof msg.message === "string" ? msg.message : "Plan failed.");
+      else if (isEvent(msg)) onEvent(msg);
     }
   }
   if (!result) throw new Error("The plan did not complete. Please try again.");

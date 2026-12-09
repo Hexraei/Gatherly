@@ -18,6 +18,8 @@ export function usePlanRun(onDone: (result: PlanResult, payload: PlanInputPayloa
   const queue = useRef<TraceEvent[]>([]);
   const waiting = useRef<{ result: PlanResult; payload: PlanInputPayload } | null>(null);
   const timer = useRef<number>();
+  const abort = useRef<AbortController | null>(null);
+  const runId = useRef(0);
 
   const stopTimer = useCallback(() => {
     window.clearInterval(timer.current);
@@ -47,10 +49,27 @@ export function usePlanRun(onDone: (result: PlanResult, payload: PlanInputPayloa
     if (timer.current === undefined) timer.current = window.setInterval(drain, queue.current.length > 12 ? 160 : 420);
   }, [drain]);
 
-  useEffect(() => stopTimer, [stopTimer]);
+  /** Cancels the request in flight and invalidates its callbacks, so a stale run can never touch state. */
+  const cancel = useCallback(() => {
+    runId.current += 1;
+    abort.current?.abort();
+    abort.current = null;
+  }, []);
+
+  useEffect(
+    () => () => {
+      stopTimer();
+      cancel();
+    },
+    [stopTimer, cancel],
+  );
 
   const run = useCallback(
     async (payload: PlanInputPayload) => {
+      cancel();
+      const id = runId.current;
+      const controller = new AbortController();
+      abort.current = controller;
       stopTimer();
       queue.current = [];
       waiting.current = null;
@@ -60,16 +79,23 @@ export function usePlanRun(onDone: (result: PlanResult, payload: PlanInputPayloa
       setRetryAfter(undefined);
       const instant = reducedMotion();
       try {
-        const result = await streamPlan(payload, (e) => {
-          if (instant) setEvents((prev) => [...prev, e]);
-          else {
-            queue.current.push(e);
-            startTimer();
-          }
-        });
+        const result = await streamPlan(
+          payload,
+          (e) => {
+            if (id !== runId.current) return;
+            if (instant) setEvents((prev) => [...prev, e]);
+            else {
+              queue.current.push(e);
+              startTimer();
+            }
+          },
+          controller.signal,
+        );
+        if (id !== runId.current) return;
         if (instant || queue.current.length === 0) finish(result, payload);
         else waiting.current = { result, payload };
       } catch (err) {
+        if (id !== runId.current) return;
         stopTimer();
         queue.current = [];
         setError(err instanceof Error ? err.message : "Something went wrong.");
@@ -77,17 +103,18 @@ export function usePlanRun(onDone: (result: PlanResult, payload: PlanInputPayloa
         setStatus("error");
       }
     },
-    [startTimer, finish, stopTimer],
+    [startTimer, finish, stopTimer, cancel],
   );
 
   /** Cancel any replay in progress and mark the run as finished, for plans opened from elsewhere. */
   const settle = useCallback(() => {
+    cancel();
     stopTimer();
     queue.current = [];
     waiting.current = null;
     setEvents([]);
     setStatus("done");
-  }, [stopTimer]);
+  }, [stopTimer, cancel]);
 
   return { status, events, error, retryAfter, run, settle };
 }

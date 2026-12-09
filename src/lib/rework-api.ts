@@ -1,5 +1,6 @@
 import type { Plan, PlanInputPayload } from "./api";
 import { postJson } from "./post";
+import { isObj } from "./share";
 import { reviewRequest } from "./plan-edit";
 
 export const CUT_OPTIONS = [5, 10, 15] as const;
@@ -27,14 +28,22 @@ export interface ReworkResponse {
   source: "budget_rework";
 }
 
+const isRework = (x: unknown): x is ReworkResponse =>
+  isObj(x) && isObj(x.plan) && Array.isArray(x.plan.budget) && typeof x.spare === "number" && Array.isArray(x.issues);
+
 /** Asks the API to cut every non-contingency line by `percent`, never below its floor. Budget lines only. */
 export const askBudgetRework = (input: PlanInputPayload, plan: Plan, percent = CUT_PERCENT) =>
-  postJson<ReworkResponse>("/api/budget-rework", { ...reviewRequest(input, plan), percent }, {
-    unreachable: "Could not reach the planner. Check your connection and try again.",
-    failed: "The budget cut failed. Try again in a moment.",
-    rateLimited: "Too many requests. Please wait before cutting the budget.",
-    invalid: "The plan could not be cut",
-  });
+  postJson<ReworkResponse>(
+    "/api/budget-rework",
+    { ...reviewRequest(input, plan), percent },
+    {
+      unreachable: "Could not reach the planner. Check your connection and try again.",
+      failed: "The budget cut failed. Try again in a moment.",
+      rateLimited: "Too many requests. Please wait before cutting the budget.",
+      invalid: "The plan could not be cut",
+    },
+    isRework,
+  );
 
 export interface LineChange {
   category: string;

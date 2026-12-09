@@ -1,37 +1,28 @@
-import { PlanError } from "./api";
+import { parseErrorResponse, PlanError, type ErrorMessages } from "./plan-error";
 
-export interface PostMessages {
+export interface PostMessages extends ErrorMessages {
   /** Shown when the request never reached the server. */
   unreachable: string;
-  /** Shown for any other failure without a more specific message. */
-  failed: string;
-  /** Shown on HTTP 429, alongside the retry delay. */
-  rateLimited: string;
-  /** Prefix for server-side validation details, e.g. "The edited plan is not valid". */
-  invalid: string;
 }
 
-/** POSTs JSON and returns the parsed body, turning every failure into a PlanError a person can read. */
-export async function postJson<T>(url: string, body: unknown, m: PostMessages): Promise<T> {
+/**
+ * POSTs JSON and returns the parsed body, turning every failure into a PlanError a person can read.
+ * `isValid` is the only gate on the response shape, so it narrows the type without a cast.
+ */
+export async function postJson<T>(url: string, body: unknown, m: PostMessages, isValid: (x: unknown) => x is T): Promise<T> {
   let res: Response;
   try {
     res = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
   } catch {
     throw new PlanError(m.unreachable);
   }
-  if (!res.ok) {
-    let msg = m.failed;
-    let retry: number | undefined;
-    try {
-      const d = (await res.json()) as { error?: string; retryAfterSeconds?: number; details?: { path: string; message: string }[] };
-      if (d.error === "rate_limited") {
-        retry = d.retryAfterSeconds ?? 30;
-        msg = m.rateLimited;
-      } else if (d.details?.length) msg = `${m.invalid}: ${d.details.map((x) => x.message).join("; ")}.`;
-    } catch {
-      // keep the default message
-    }
-    throw new PlanError(msg, retry);
+  if (!res.ok) throw await parseErrorResponse(res, m);
+  let data: unknown;
+  try {
+    data = await res.json();
+  } catch {
+    throw new PlanError(m.failed);
   }
-  return (await res.json()) as T;
+  if (!isValid(data)) throw new PlanError(m.failed);
+  return data;
 }
