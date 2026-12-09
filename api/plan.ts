@@ -1,6 +1,6 @@
-import { orchestrate } from "./_lib/orchestrator";
-import { cacheGet, cacheSet, rateLimit } from "./_lib/limits";
-import { PlanInputSchema } from "./_lib/schemas";
+import { orchestrate } from "./_lib/orchestrator.js";
+import { cacheGet, cacheSet, rateLimit } from "./_lib/limits.js";
+import { PlanInputSchema } from "./_lib/schemas.js";
 
 interface Req {
   method?: string;

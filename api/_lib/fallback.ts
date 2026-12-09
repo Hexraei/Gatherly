@@ -1,5 +1,5 @@
-import type { BudgetLine, ChecklistItem, Plan, PlanInput, ScheduleItem } from "./schemas";
-import { toHHMM, toMinutes } from "./validators";
+import type { BudgetLine, ChecklistItem, Plan, PlanInput, ScheduleItem } from "./schemas.js";
+import { toHHMM, toMinutes } from "./validators.js";
 
 /**
  * Deterministic planner. Rule-based, no model. Used when the model is

@@ -1,4 +1,4 @@
-import type { BudgetLine, ChecklistItem, PlanInput, ScheduleItem } from "./schemas";
+import type { BudgetLine, ChecklistItem, PlanInput, ScheduleItem } from "./schemas.js";
 
 export interface ValidatorFinding {
   code: string;

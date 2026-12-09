@@ -1,4 +1,4 @@
-import type { PlanInput } from "./schemas";
+import type { PlanInput } from "./schemas.js";
 
 /**
  * Prompt design notes (mirrored in PROMPTS.md):

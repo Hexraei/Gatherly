@@ -1,4 +1,4 @@
-import { buildPrompt, callModel, ModelError, parseWith } from "./agents";
+import { buildPrompt, callModel, ModelError, parseWith } from "./agents.js";
 import {
   IssuesResponseSchema,
   PlanSchema,
@@ -7,14 +7,14 @@ import {
   type Plan,
   type PlanInput,
   type Step,
-} from "./schemas";
-import { fallbackPlan } from "./fallback";
+} from "./schemas.js";
+import { fallbackPlan } from "./fallback.js";
 import {
   repairBudgetSum,
   repairOverlaps,
   validatePlan,
   type ValidatorFinding,
-} from "./validators";
+} from "./validators.js";
 
 export interface TraceEvent {
   t: number; // ms since start

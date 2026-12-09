@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { RESPONSE_SCHEMAS, devilsAdvocatePrompt, mastermindPrompt, workhorsePrompt } from "./prompts";
-import type { PlanInput } from "./schemas";
+import { RESPONSE_SCHEMAS, devilsAdvocatePrompt, mastermindPrompt, workhorsePrompt } from "./prompts.js";
+import type { PlanInput } from "./schemas.js";
 
 export type AgentKind = "mastermind" | "workhorse" | "devils_advocate";
 
