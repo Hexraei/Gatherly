@@ -1,6 +1,6 @@
-# API contract (for the frontend)
+# API
 
-The backend is deployed Vercel serverless functions. No other endpoints exist.
+All endpoints are deployed Vercel serverless functions. No other endpoints exist.
 
 ## POST /api/plan
 

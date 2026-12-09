@@ -40,7 +40,7 @@ catch-and-fix loop on demand. If the model is unreachable, a rule-based
 
 - Frontend: React + TypeScript + Vite, plain CSS, no UI framework.
 - Backend: Vercel serverless. `POST /api/plan` streams agent progress as
-  newline-delimited JSON (see `docs-api-contract.md`); `GET /api/health` for
+  newline-delimited JSON (see `docs/API.md`); `GET /api/health` for
   smoke checks. Gemini structured output (response schemas) for every agent;
   every response is Zod-validated before use.
 - Exports: copy as text, print-friendly view, `.ics` calendar download, JSON
@@ -59,8 +59,6 @@ catch-and-fix loop on demand. If the model is unreachable, a rule-based
   challenge; checklist and calendar export cover the real-world next steps.
 - Gemini free-tier limits are handled with one retry, a backup key, request
   caching and the offline planner.
-- Rate limiting and the plan cache are per serverless instance, not global;
-  the hard cost ceiling is the round cap in the orchestrator.
 - Vercel runs on the free hobby tier, so cold starts can add a few seconds.
 
 ## How the work is split (engine vs Gemini)
@@ -89,14 +87,12 @@ every number and fixes what it can deterministically.
   briefly until more instances warm up; the round cap bounds the cost anyway.
 - The offline fallback (no API key, or quota exhausted) produces a sane
   baseline plan, not a creative one.
-- One model retry per call, then the deterministic planner takes over; a plan
-  always comes back, but an offline plan is marked as such.
 
 ## Feature-to-file map
 
 | Feature | File |
 | --- | --- |
-| Plan endpoint (SSE stream) | `api/plan.ts` |
+| Plan endpoint (NDJSON stream) | `api/plan.ts` |
 | Review endpoint (re-critique an edited plan) | `api/review.ts` |
 | Budget rework endpoint (Cut 10%) | `api/budget-rework.ts` |
 | Agent loop (Mastermind -> Workhorse -> Devil's Advocate) | `api/_lib/orchestrator.ts` |
@@ -146,7 +142,7 @@ build prompts used to create this repo.
   default steps, ~40 s wall-clock deadline, one model retry with backoff,
   per-instance cache for identical requests, 3-round cap, bundle-size gate
   at 100 kB gzip in CI.
-- **Testing:** 150+ unit tests - validators, schemas, orchestrator loop with
+- **Testing:** 270+ unit tests - validators, schemas, orchestrator loop with
   a mocked model, offline fallback, HTTP handlers, rate limiter, cache,
   property tests over lead times - plus a coverage gate and Playwright e2e
   in CI. Evidence: `tests/`, [TESTING.md](docs/TESTING.md).

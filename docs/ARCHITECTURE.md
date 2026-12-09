@@ -2,7 +2,7 @@
 
 ```mermaid
 flowchart LR
-  UI[React SPA\nsrc/] -->|POST /api/plan (SSE)| PLAN[api/plan.ts]
+  UI[React SPA\nsrc/] -->|POST /api/plan (NDJSON stream)| PLAN[api/plan.ts]
   UI -->|POST /api/review| REV[api/review.ts]
   UI -->|POST /api/budget-rework| RWK[api/budget-rework.ts]
   PLAN --> ORCH[api/_lib/orchestrator.ts]
@@ -15,7 +15,7 @@ flowchart LR
   PLAN --> CACHE[per-instance cache\napi/_lib/limits.ts]
 ```
 
-- The browser talks only to three JSON/SSE endpoints on the same origin.
+- The browser talks only to three endpoints on the same origin: JSON, plus an NDJSON progress stream from /api/plan.
 - Gemini writes language (steps, drafts, critique). Pure TypeScript checks
   every number (sums, times, dates) and repairs what it can; the loop reruns
   until the validators are clean or the round cap is hit.

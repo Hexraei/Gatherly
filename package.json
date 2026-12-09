@@ -1,5 +1,5 @@
 {
-  "name": "agent-trio-event-planner",
+  "name": "gatherly",
   "private": true,
   "version": "0.1.0",
   "type": "module",
@@ -42,5 +42,13 @@
     "typescript-eslint": "^8.75.0",
     "vite": "^8.0.0",
     "vitest": "^5.0.0"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Hexraei/Gatherly.git"
+  },
+  "engines": {
+    "node": ">=20"
   }
 }
