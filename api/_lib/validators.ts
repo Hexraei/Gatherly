@@ -90,15 +90,25 @@ export function validateBudget(lines: BudgetLine[], budget: number, guests: numb
       area: "budget",
       message: "No contingency line. Events need a 5-10% buffer for surprises.",
     });
-  } else if (budget > 0) {
-    const pct = contingency.amount / budget;
-    if (pct < 0.05 || pct > 0.15) {
-      findings.push({
-        code: "CONTINGENCY_RANGE",
-        severity: "minor",
-        area: "budget",
-        message: `Contingency is ${(pct * 100).toFixed(1)}% of budget; 5-10% is the sane range.`,
-      });
+  } else {
+    const total = lines.reduce((s, l) => s + l.amount, 0);
+    if (total > 0) {
+      const pct = contingency.amount / total;
+      if (pct < 0.05) {
+        findings.push({
+          code: "CONTINGENCY_LOW",
+          severity: "critical",
+          area: "budget",
+          message: `Contingency is only ${(pct * 100).toFixed(1)}% of the total; at least 5% is the reserve an event needs for surprises.`,
+        });
+      } else if (pct > 0.15) {
+        findings.push({
+          code: "CONTINGENCY_RANGE",
+          severity: "minor",
+          area: "budget",
+          message: `Contingency is ${(pct * 100).toFixed(1)}% of the total; 5-10% is the sane range.`,
+        });
+      }
     }
   }
   const perGuest = budget / Math.max(1, guests);

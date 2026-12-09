@@ -65,6 +65,25 @@ describe("validateBudget", () => {
   it("flags unrealistic per-guest spend", () => {
     expect(validateBudget(goodBudget, 10000, 1000).some((x) => x.code === "PER_GUEST_LOW")).toBe(true);
   });
+
+  it("flags a contingency under 5% of the total as critical", () => {
+    const lines = [
+      { category: "Venue", amount: 900 },
+      { category: "Contingency", amount: 40 },
+    ];
+    const findings = validateBudget(lines, 940, 100);
+    const f = findings.find((x) => x.code === "CONTINGENCY_LOW");
+    expect(f?.severity).toBe("critical");
+  });
+
+  it("accepts a contingency inside the 5-10% range", () => {
+    const lines = [
+      { category: "Venue", amount: 900 },
+      { category: "Contingency", amount: 60 },
+    ];
+    const findings = validateBudget(lines, 960, 100);
+    expect(findings.some((x) => x.code === "CONTINGENCY_LOW" || x.code === "CONTINGENCY_RANGE")).toBe(false);
+  });
 });
 
 describe("validateSchedule", () => {

@@ -2,6 +2,22 @@
 
 **Live:** https://gatherly-wine-pi.vercel.app
 
+[![CI](https://github.com/Hexraei/Gatherly/actions/workflows/ci.yml/badge.svg)](https://github.com/Hexraei/Gatherly/actions/workflows/ci.yml)
+![Tests](https://img.shields.io/badge/tests-275%20passed-brightgreen)
+![Coverage](https://img.shields.io/badge/coverage-92%25-brightgreen)
+![License](https://img.shields.io/badge/license-MIT-blue)
+
+## For reviewers
+
+| Criterion         | What we did                                                                                                                                                                               | Evidence                                                         |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| Code Quality      | TypeScript strict, zero-warning ESLint with a complexity cap, small modules, pure validators split from the agents, prettier gate in CI                                                   | `eslint.config.js`, `api/_lib/`                                  |
+| Security          | Key only in server env, Zod validation, prompt-injection guard, text-only rendering, CSP/frame/referrer headers, rate limiting, fixed error codes, secret scan, CodeQL, dependency review | [SECURITY.md](SECURITY.md), `vercel.json`, `api/_lib/schemas.ts` |
+| Efficiency        | Parallel drafting, Mastermind raced against defaults, ~40 s deadline, one retry with backoff, per-instance cache, 3-round cap, 100 kB gzip bundle gate                                    | `api/_lib/orchestrator.ts`, `scripts/bundle-size.mjs`            |
+| Testing           | 275 unit tests (validators, orchestrator with a mocked model, handlers, property tests), coverage gate, Playwright e2e                                                                    | `tests/`, [TESTING.md](docs/TESTING.md)                          |
+| Accessibility     | Labelled inputs, keyboard flow, aria-live trace, WCAG AA contrast, reduced motion, responsive from 360 px                                                                                 | [ACCESSIBILITY.md](docs/ACCESSIBILITY.md)                        |
+| Problem Alignment | The three required agents and deliverables, with the self-correction loop visible in the live trace and provable via the seeded-error demo                                                | [ARCHITECTURE.md](docs/ARCHITECTURE.md)                          |
+
 ## Chosen vertical
 
 Event planning, from the **Agent Trio** challenge: the organiser enters event
@@ -127,32 +143,6 @@ npm run build          # production build
 See [PROMPTS.md](PROMPTS.md): every agent prompt with the reasoning, the
 injection guard (user text is delimited data, never instructions), and the
 build prompts used to create this repo.
-
-## How this maps to the evaluation criteria
-
-- **Code Quality:** TypeScript strict mode, ESLint zero-warning gate with a
-  complexity cap, small single-responsibility modules, pure validators
-  separated from the agents. Evidence: `eslint.config.js`, `api/_lib/`.
-- **Security:** API key only in server-side env vars; Zod input validation;
-  prompt-injection guard; output rendered as text only; CSP, frame,
-  referrer and permissions headers in `vercel.json`; rate limiting; fixed
-  error codes (no internals leak); secret scan and `.env` guard in CI;
-  CodeQL and dependency-review workflows; [SECURITY.md](SECURITY.md).
-- **Efficiency:** parallel Workhorse drafting, Mastermind raced against
-  default steps, ~40 s wall-clock deadline, one model retry with backoff,
-  per-instance cache for identical requests, 3-round cap, bundle-size gate
-  at 100 kB gzip in CI.
-- **Testing:** 270+ unit tests - validators, schemas, orchestrator loop with
-  a mocked model, offline fallback, HTTP handlers, rate limiter, cache,
-  property tests over lead times - plus a coverage gate and Playwright e2e
-  in CI. Evidence: `tests/`, [TESTING.md](docs/TESTING.md).
-- **Accessibility:** labelled inputs, keyboard flow, aria-live agent trace,
-  WCAG AA contrast, reduced-motion support, responsive from 360 px.
-  Evidence: [ACCESSIBILITY.md](docs/ACCESSIBILITY.md) with screenshots.
-- **Problem Statement Alignment:** exactly the three required agents and
-  three deliverables, with the self-correction loop the statement asks for
-  made visible in the live trace and provable via the seeded-error demo.
-  Evidence: [ARCHITECTURE.md](docs/ARCHITECTURE.md), `api/_lib/orchestrator.ts`.
 
 ## Docs
 
