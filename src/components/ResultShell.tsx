@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Bot, CalendarClock, ListChecks, LayoutDashboard, Pencil, Plus, ShieldAlert, Wallet } from "lucide-react";
+import { Bot, CalendarClock, ClipboardList, ListChecks, LayoutDashboard, Pencil, Plus, ShieldAlert, Wallet } from "lucide-react";
 import type { Plan, PlanInputPayload, PlanResult, TraceEvent } from "../lib/api";
 import { setAmount } from "../lib/plan-edit";
 import { planTitle } from "./SavedPlans";
@@ -8,6 +8,7 @@ import BudgetChart from "./BudgetChart";
 import Checklist from "./Checklist";
 import Overview from "./Overview";
 import Recheck from "./Recheck";
+import RunSheet from "./RunSheet";
 import RiskPanel from "./RiskPanel";
 import Timeline from "./Timeline";
 
@@ -19,7 +20,7 @@ export const VIEWS = [
   { id: "risks", label: "Risks", Icon: ShieldAlert },
   { id: "trace", label: "Agent trace", Icon: Bot },
 ] as const;
-export type ViewId = (typeof VIEWS)[number]["id"];
+export type ViewId = (typeof VIEWS)[number]["id"] | "runsheet";
 
 const firstSentence = (s: string) => s.split(/(?<=[.!?])\s/)[0] ?? s;
 
@@ -62,8 +63,13 @@ export default function ResultShell({
   const body: Record<ViewId, ReactNode> = {
     plan: <Overview result={result} input={input} />,
     timeline: (
-      <section className="card" aria-labelledby="view-heading">
-        <Timeline schedule={plan.schedule} editing={editing} onChange={(schedule) => onPlanChange({ ...plan, schedule })} />
+      <section className="card stack" aria-labelledby="view-heading">
+        <div className="actions">
+          <button className="btn" onClick={() => onView("runsheet")}>
+            <ClipboardList size={16} strokeWidth={1.5} aria-hidden="true" /> Open run sheet
+          </button>
+        </div>
+        <Timeline schedule={plan.schedule} date={input.date} venueType={input.venueType} editing={editing} onChange={(schedule) => onPlanChange({ ...plan, schedule })} />
       </section>
     ),
     budget: (
@@ -75,6 +81,7 @@ export default function ResultShell({
       </section>
     ),
     checklist: <Checklist items={plan.checklist} editing={editing} onChange={(checklist) => onPlanChange({ ...plan, checklist })} />,
+    runsheet: <RunSheet plan={plan} input={input} />,
     risks: <RiskPanel risks={risks} />,
     trace: (
       <section className="card" aria-labelledby="view-heading">
@@ -82,13 +89,13 @@ export default function ResultShell({
       </section>
     ),
   };
-  const current = VIEWS.find((v) => v.id === view) ?? VIEWS[0];
+  const current = VIEWS.find((v) => v.id === view) ?? { label: "Run sheet" };
 
   return (
     <div className="result">
       <nav className="sidenav" aria-label="Plan sections">
         {VIEWS.map(({ id, label, Icon }, i) => (
-          <button key={id} className="navitem" aria-current={view === id ? "page" : undefined} onClick={() => onView(id)} aria-keyshortcuts={String(i + 1)}>
+          <button key={id} className="navitem" aria-current={view === id || (id === "timeline" && view === "runsheet") ? "page" : undefined} onClick={() => onView(id)} aria-keyshortcuts={String(i + 1)}>
             <Icon size={16} strokeWidth={1.5} aria-hidden="true" />
             <span>{label}</span>
             {badge(id)}

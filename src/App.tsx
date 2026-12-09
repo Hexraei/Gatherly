@@ -123,6 +123,11 @@ export default function App() {
       setShared(true);
       setStatus("done");
       setScreen("result");
+      // ?print=1 opens the run sheet and goes straight to the print dialog.
+      if (new URLSearchParams(window.location.search).get("print") === "1") {
+        setView("runsheet");
+        window.setTimeout(() => window.print(), 600);
+      }
     });
   }, []);
 

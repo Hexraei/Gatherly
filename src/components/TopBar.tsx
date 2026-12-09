@@ -32,12 +32,12 @@ export default function TopBar({
             {theme === "dark" ? <Sun size={16} strokeWidth={1.5} aria-hidden="true" /> : <Moon size={16} strokeWidth={1.5} aria-hidden="true" />}
             <span className="label-wide">{theme === "dark" ? "Light" : "Dark"}</span>
           </button>
-          <button className="btn ghost" onClick={onSaved} aria-expanded={savedOpen} aria-haspopup="dialog" id="saved-trigger">
+          <button className="btn ghost" onClick={onSaved} aria-expanded={savedOpen} aria-haspopup="dialog" id="saved-trigger" aria-label={savedCount > 0 ? `Saved plans, ${savedCount} saved` : "Saved plans"}>
             <FolderClock size={16} strokeWidth={1.5} aria-hidden="true" />
             <span className="label-wide">Saved plans</span>
-            {savedCount > 0 && <span className="count mono" aria-label={`${savedCount} saved`}>{savedCount}</span>}
+            {savedCount > 0 && <span className="count mono" aria-hidden="true">{savedCount}</span>}
           </button>
-          <button className="btn" onClick={onShare} disabled={!canShare} title={canShare ? undefined : "Generate a plan first"}>
+          <button className="btn" onClick={onShare} disabled={!canShare} aria-label="Share plan link" title={canShare ? undefined : "Generate a plan first"}>
             <Link2 size={16} strokeWidth={1.5} aria-hidden="true" />
             <span className="label-wide">Share</span>
           </button>

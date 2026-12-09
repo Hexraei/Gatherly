@@ -148,3 +148,32 @@ describe("LiveLog", () => {
     expect(screen.getByText("3.0s")).toBeTruthy(); // Devil's Advocate took 4.2 - 1.2
   });
 });
+
+describe("run sheet and timeline", () => {
+  const input: PlanInputPayload = { eventType: "birthday", date: "2030-01-05", budget: 1000, currency: "INR", guests: 5, startTime: "10:00" };
+  const plan = {
+    summary: "s",
+    schedule: [
+      { start: "10:00", end: "11:00", title: "Setup", owner: "Host" },
+      { start: "10:30", end: "11:30", title: "Doors", owner: "Crew" },
+    ],
+    budget: [{ category: "Venue", amount: 1000 }],
+    checklist: [{ task: "Bring candles", phase: "day_of" as const, due: "2030-01-05", priority: "low" as const, category: "c" }],
+  };
+
+  it("lists every slot with its owner and the day-of tasks", async () => {
+    const { default: RunSheet } = await import("../src/components/RunSheet");
+    render(<RunSheet plan={plan} input={input} />);
+    expect(screen.getByRole("table")).toBeTruthy();
+    expect(screen.getByText("Setup")).toBeTruthy();
+    expect(screen.getByText("Crew")).toBeTruthy();
+    expect(screen.getByText("Bring candles")).toBeTruthy();
+    expect(screen.getByText(/Saturday, January 5, 2030/)).toBeTruthy();
+  });
+
+  it("flags overlapping slots on the timeline", async () => {
+    const { default: Timeline } = await import("../src/components/Timeline");
+    render(<Timeline schedule={plan.schedule} date={input.date} />);
+    expect(screen.getAllByText("Overlaps another slot").length).toBe(2);
+  });
+});
