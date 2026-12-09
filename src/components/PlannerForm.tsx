@@ -2,13 +2,12 @@ import { useId } from "react";
 import { FlaskConical, Sparkles } from "lucide-react";
 import { useFormState } from "../hooks/useFormState";
 import type { PlanInputPayload } from "../lib/api";
-import ExampleChips from "./ExampleChips";
 import FormFields from "./FormFields";
 
 export default function PlannerForm({ disabled, onSubmit }: { disabled: boolean; onSubmit: (p: PlanInputPayload) => void }) {
   const uid = useId();
   const id = (name: string) => `${uid}-${name}`;
-  const { values, errors, set, applyExample, submit } = useFormState(onSubmit);
+  const { values, errors, set, submit } = useFormState(onSubmit);
 
   return (
     <form
@@ -21,7 +20,6 @@ export default function PlannerForm({ disabled, onSubmit }: { disabled: boolean;
       className="card form"
       aria-label="Event details"
     >
-      <ExampleChips disabled={disabled} onPick={applyExample} />
       <FormFields values={values} errors={errors} disabled={disabled} set={set} id={id} />
 
       <label className="switch" htmlFor={id("demo")}>

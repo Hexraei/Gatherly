@@ -82,10 +82,10 @@ describe("smoke renders", () => {
     expect(onExample).toHaveBeenCalledWith("wedding");
   });
 
-  it("TopBar fires its actions and disables Share until a plan exists", () => {
+  it("TopBar fires its actions and hides Share until a plan exists", () => {
     const p = { onTheme: vi.fn(), onSaved: vi.fn(), onShare: vi.fn(), onHome: vi.fn(), onHelp: vi.fn() };
     const { rerender } = render(<TopBar theme="light" savedCount={2} savedOpen={false} canShare={false} {...p} />);
-    expect((screen.getByRole("button", { name: /share plan link/i }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.queryByRole("button", { name: /share plan link/i })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /switch to dark/i }));
     fireEvent.click(screen.getByRole("button", { name: /saved plans, 2 saved/i }));
     fireEvent.click(screen.getByRole("link", { name: /gatherly home/i }));

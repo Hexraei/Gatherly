@@ -66,16 +66,12 @@ export default function TopBar({
               </span>
             )}
           </button>
-          <button
-            className="btn"
-            onClick={onShare}
-            disabled={!canShare}
-            aria-label="Share plan link"
-            title={canShare ? undefined : "Generate a plan first"}
-          >
-            <Link2 size={16} strokeWidth={1.5} aria-hidden="true" />
-            <span className="label-wide">Share</span>
-          </button>
+          {canShare && (
+            <button className="btn" onClick={onShare} aria-label="Share plan link">
+              <Link2 size={16} strokeWidth={1.5} aria-hidden="true" />
+              <span className="label-wide">Share</span>
+            </button>
+          )}
         </div>
       </div>
     </header>

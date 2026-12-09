@@ -1,6 +1,5 @@
 import type { PlanInputPayload } from "./api";
 import { localDate } from "./dates";
-import type { FORM_EXAMPLES } from "./examples";
 import { BUDGET_MAX, BUDGET_MIN, GUESTS_MAX, GUESTS_MIN, grouped } from "./limits";
 
 export { localDate };
@@ -13,8 +12,6 @@ export const EVENT_TYPES = [
   { value: "corporate", label: "Corporate meetup" },
   { value: "other", label: "Other" },
 ];
-
-export type Example = (typeof FORM_EXAMPLES)[number];
 
 /** Everything the form holds, as the strings the inputs show. */
 export interface FormValues {

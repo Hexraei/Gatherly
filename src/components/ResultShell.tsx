@@ -140,7 +140,7 @@ export default function ResultShell({
         <div className="result-head">
           <div className="result-title">
             <h1 className="h2">{planTitle(input)}</h1>
-            <p className="muted clamp">{firstSentence(plan.summary)}</p>
+            <p className="muted clamp-2">{firstSentence(plan.summary)}</p>
           </div>
           <div className="result-actions">
             {fallback ? (
