@@ -50,3 +50,4 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 /* Grid stacks must not grow with their widest child (long code blocks, nowrap rows). */
 .stack, .risk-list, .tracegrid, .detail, .budget, .tl, .phase, .form, .livelog, .recheck, .verdict, .loop { grid-template-columns: minmax(0, 1fr); }
+button { color: inherit; }

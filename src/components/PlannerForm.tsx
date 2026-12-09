@@ -143,7 +143,7 @@ export default function PlannerForm({ disabled, onSubmit }: { disabled: boolean;
           <Err n="date" />
         </div>
 
-        <div className="field">
+        <div className="field span-2">
           <label htmlFor={id("budget")}>Budget</label>
           <div className="money">
             <select aria-label="Currency" value={currency} onChange={(e) => setCurrency(e.target.value)} disabled={disabled}>
