@@ -34,6 +34,7 @@
 .prose { max-width: 65ch; }
 .actions { display: flex; flex-wrap: wrap; gap: var(--s2); }
 .banner { display: flex; gap: var(--s3); align-items: flex-start; padding: var(--s3) var(--s4); border-radius: var(--r-card); border: 1px solid var(--border); }
+.page > .banner { margin-bottom: var(--s5); }
 .banner.warn { background: var(--warn-soft); border-color: var(--warn); color: var(--text); }
 .banner svg { flex: none; margin-top: 3px; color: var(--warn-ink); }
 
