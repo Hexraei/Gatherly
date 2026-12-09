@@ -69,8 +69,11 @@ describe("Overview", () => {
 
 describe("smoke renders", () => {
   it("Hero", () => {
-    render(<Hero />);
+    const onExample = vi.fn();
+    render(<Hero onExample={onExample} />);
     expect(screen.getByRole("heading", { level: 1 })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Open example: Wedding sangeet" }));
+    expect(onExample).toHaveBeenCalledWith("wedding");
   });
 
   it("TopBar fires its actions and disables Share until a plan exists", () => {

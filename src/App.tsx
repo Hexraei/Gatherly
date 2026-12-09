@@ -4,6 +4,7 @@ import { usePlanRun } from "./hooks/usePlanRun";
 import { useSharedPlan } from "./hooks/useSharedPlan";
 import { useShortcuts } from "./hooks/useShortcuts";
 import type { Plan, PlanInputPayload, PlanResult } from "./lib/api";
+import { buildExample } from "./lib/examples";
 import { loadSaved, newId, removeSaved, upsertSaved, type SavedPlan } from "./lib/saved";
 import { encodeShare, HASH_KEY } from "./lib/share";
 import { useTheme } from "./lib/theme";
@@ -23,6 +24,8 @@ interface Current {
   result: PlanResult;
   original: Plan;
   shared: boolean;
+  /** A stored example: opens instantly with no model call, and is not saved. */
+  example?: boolean;
 }
 
 export default function App() {
@@ -88,12 +91,23 @@ export default function App() {
     [settle, show],
   );
 
+  const openExample = useCallback(
+    (id: string) => {
+      const ex = buildExample(id);
+      if (!ex) return;
+      settle();
+      planId.current = newId();
+      show({ result: ex.result, original: ex.result.plan, shared: false, example: true }, ex.input);
+    },
+    [settle, show],
+  );
+
   const changePlan = useCallback(
     (plan: Plan) => {
       setCurrent((c) => {
         if (!c) return c;
         const result = { ...c.result, plan };
-        if (!c.shared && input) setSaved(upsertSaved({ id: planId.current, savedAt: Date.now(), input, result }));
+        if (!c.shared && !c.example && input) setSaved(upsertSaved({ id: planId.current, savedAt: Date.now(), input, result }));
         return { ...c, result };
       });
     },
@@ -157,6 +171,12 @@ export default function App() {
           </p>
         )}
 
+        {current?.example && showResult && (
+          <p className="banner" role="status">
+            This is a stored example plan. No model was called, so it opened instantly. Generate your own plan from the form.
+          </p>
+        )}
+
         {showResult && (
           <ResultShell
             result={result}
@@ -171,7 +191,7 @@ export default function App() {
         )}
 
         <div hidden={!!showResult} className="home">
-          <Hero />
+          <Hero onExample={openExample} />
           <PlannerForm disabled={status === "running"} onSubmit={run} />
           <section className="work" aria-label="Progress">
             {status === "running" && <LiveLog events={events} running />}

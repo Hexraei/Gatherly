@@ -54,3 +54,6 @@ input[aria-invalid="true"] { border-color: var(--fail); }
 .cta { height: 40px; padding: 0 var(--s5); }
 
 @media (max-width: 640px) { .examples legend { float: none; flex: 0 0 100%; margin: 0 0 var(--s1); } }
+
+.hero-examples { display: grid; gap: var(--s2); margin-top: var(--s4); }
+.hero-examples ul { display: flex; flex-wrap: wrap; gap: var(--s2); }

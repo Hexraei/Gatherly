@@ -77,6 +77,17 @@ describe("App", () => {
     expect(screen.queryByRole("dialog", { name: /keyboard shortcuts/i })).toBeNull();
   });
 
+  it("opens a stored example instantly, with no model call and nothing saved", async () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: "Open example: Birthday for 40" }));
+    expect(await screen.findByRole("navigation", { name: /plan sections/i })).toBeTruthy();
+    expect(screen.getByText(/stored example plan/i)).toBeTruthy();
+    expect(streamPlan).not.toHaveBeenCalled();
+    expect(localStorage.getItem("gatherly-saved")).toBeNull();
+    fireEvent.keyDown(document, { key: "6" });
+    expect(await screen.findByRole("tree")).toBeTruthy();
+  });
+
   it("shows the 404 page for an unknown path", () => {
     window.history.replaceState(null, "", "/nope");
     render(<App />);

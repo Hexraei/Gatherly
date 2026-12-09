@@ -1,7 +1,8 @@
 import { AlertTriangle, Check } from "lucide-react";
+import { EXAMPLE_LIST } from "../lib/examples";
 
 // The two tilted cards are a labelled sample, built from the same pieces the real plan uses.
-export default function Hero() {
+export default function Hero({ onExample }: { onExample: (id: string) => void }) {
   return (
     <section className="hero" aria-labelledby="hero-heading">
       <div className="hero-copy">
@@ -10,6 +11,16 @@ export default function Hero() {
           One drafts, one builds, one tries to break the plan. You get a schedule, a budget and a checklist that has
           already survived an argument.
         </p>
+        <div className="hero-examples">
+          <p className="small muted" id="hero-ex-label">Or open a finished example, no wait:</p>
+          <ul aria-labelledby="hero-ex-label">
+            {EXAMPLE_LIST.map((x) => (
+              <li key={x.id}>
+                <button type="button" className="chip" aria-label={`Open example: ${x.label}`} onClick={() => onExample(x.id)}>{x.label}</button>
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
       <div className="hero-art" aria-hidden="true">
         <div className="sample sample-a">
