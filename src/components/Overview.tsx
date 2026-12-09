@@ -1,14 +1,30 @@
 import { useState } from "react";
 import { CalendarPlus, Check, Clipboard, FileText, TriangleAlert } from "lucide-react";
 import type { PlanInputPayload, PlanResult } from "../lib/api";
-import { download, toICS, toText } from "../lib/export";
+import { hoursText, keyDecisions, spanMinutes } from "../lib/decisions";
+import { download, formatMoney, toICS, toText } from "../lib/export";
+import { budgetDrift } from "../lib/plan-edit";
 import { reviewSummary } from "../lib/review";
-import LoopSummary from "./LoopSummary";
+
+function Stat({ label, value, delta, tone }: { label: string; value: string; delta: string; tone?: "pass" | "fail" }) {
+  return (
+    <div className="card stat">
+      <p className="stat-label">{label}</p>
+      <p className="stat-value">{value}</p>
+      <p className={`mono stat-delta${tone ? ` is-${tone}` : ""}`}>{delta}</p>
+    </div>
+  );
+}
 
 export default function Overview({ result, input }: { result: PlanResult; input: PlanInputPayload }) {
   const { plan, risks } = result;
   const [copied, setCopied] = useState(false);
   const fallback = result.source === "offline_fallback";
+  const drift = budgetDrift(plan.budget, input.budget);
+  const span = spanMinutes(plan);
+  const open = risks.filter((r) => r.severity !== "minor").length;
+  const decisions = keyDecisions(plan, input);
+  const review = reviewSummary(result);
 
   async function copyText() {
     try {
@@ -31,10 +47,17 @@ export default function Overview({ result, input }: { result: PlanResult; input:
           </p>
         </div>
       )}
+
+      <div className="stats">
+        <Stat label="Total budget" value={formatMoney(input.budget, input.currency)} delta={drift === 0 ? "lines add up exactly" : `${formatMoney(Math.abs(drift), input.currency)} ${drift > 0 ? "over" : "under"}`} tone={drift === 0 ? "pass" : "fail"} />
+        <Stat label="Per guest" value={formatMoney(Math.round(input.budget / input.guests), input.currency)} delta={`${input.guests.toLocaleString("en-IN")} guests`} />
+        <Stat label="Timeline span" value={hoursText(span.minutes)} delta={`${span.start} to ${span.end}`} />
+        <Stat label="Risks open" value={String(open)} delta={risks.length === 0 ? "none raised" : `${risks.length} raised in review`} tone={open === 0 ? "pass" : "fail"} />
+      </div>
+
       <section className="card stack" aria-labelledby="view-heading">
         <p className="prose">{plan.summary}</p>
-        {reviewSummary(result) && <p className="prose review-line">{reviewSummary(result)}</p>}
-        <LoopSummary events={result.trace} running={false} />
+        {review && <p className="prose review-line">{review}</p>}
         <div className="actions">
           <button className="btn primary" onClick={() => download("event-plan.ics", toICS(plan, input), "text/calendar")}>
             <CalendarPlus size={16} strokeWidth={1.5} aria-hidden="true" /> Add to calendar (.ics)
@@ -47,6 +70,18 @@ export default function Overview({ result, input }: { result: PlanResult; input:
             <FileText size={16} strokeWidth={1.5} aria-hidden="true" /> Download .txt
           </button>
         </div>
+      </section>
+
+      <section className="card stack" aria-labelledby="decisions-heading">
+        <h3 id="decisions-heading">Key decisions</h3>
+        <ol className="decisions">
+          {decisions.map((d, i) => (
+            <li key={i}>
+              <span className="idx mono" aria-hidden="true">{i + 1}</span>
+              <p>{d}</p>
+            </li>
+          ))}
+        </ol>
       </section>
     </div>
   );

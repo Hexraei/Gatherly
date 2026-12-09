@@ -10,6 +10,7 @@ import "./styles/base.css";
 import "./styles/shell.css";
 import "./styles/form.css";
 import "./styles/log.css";
+import "./styles/overview.css";
 
 createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
