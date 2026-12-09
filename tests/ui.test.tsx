@@ -98,18 +98,18 @@ describe("editing and re-check", () => {
   const result = { plan, trace: [], risks: [], source: "gemini" as const, rounds: 0, demoSeeded: false };
 
   it("reports an edited amount and warns when the budget drifts", async () => {
-    const { default: PlanView } = await import("../src/components/PlanView");
+    const { default: ResultShell } = await import("../src/components/ResultShell");
     const onPlanChange = vi.fn();
-    render(<PlanView result={result} input={input} original={plan} onPlanChange={onPlanChange} />);
+    render(<ResultShell result={result} input={input} original={plan} events={[]} view="budget" onView={() => {}} onPlanChange={onPlanChange} onNew={() => {}} />);
     fireEvent.click(screen.getByRole("button", { name: /edit plan/i }));
     fireEvent.change(screen.getByLabelText("Venue amount"), { target: { value: "700" } });
     expect(onPlanChange.mock.calls[0][0].budget[0].amount).toBe(700);
   });
 
   it("shows the over-budget warning for drifted lines", async () => {
-    const { default: PlanView } = await import("../src/components/PlanView");
+    const { default: ResultShell } = await import("../src/components/ResultShell");
     const drifted = { ...plan, budget: [{ category: "Venue", amount: 800 }, { category: "Food", amount: 400 }] };
-    render(<PlanView result={{ ...result, plan: drifted }} input={input} original={plan} onPlanChange={() => {}} />);
+    render(<ResultShell result={{ ...result, plan: drifted }} input={input} original={plan} events={[]} view="budget" onView={() => {}} onPlanChange={() => {}} onNew={() => {}} />);
     expect(screen.getByRole("status").textContent).toMatch(/200.*over/);
   });
 

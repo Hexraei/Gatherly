@@ -19,9 +19,8 @@ export default function Checklist({
 }) {
   const done = items.filter((c) => c.done).length;
   return (
-    <section className="panel" aria-labelledby="checklist-heading">
+    <section className="panel" aria-labelledby="view-heading">
       <div className="panel-head">
-        <h2 id="checklist-heading">Checklist</h2>
         <p className="muted" aria-live="polite">
           {done} of {items.length} done
         </p>

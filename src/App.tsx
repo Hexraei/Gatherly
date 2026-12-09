@@ -1,19 +1,25 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ClipboardList, Hammer, Scale } from "lucide-react";
 import { PlanError, streamPlan, type Plan, type PlanInputPayload, type PlanResult, type TraceEvent } from "./lib/api";
-import PlannerForm from "./components/PlannerForm";
+import { loadSaved, newId, removeSaved, upsertSaved, type SavedPlan } from "./lib/saved";
+import { encodeShare, fromHash, HASH_KEY } from "./lib/share";
+import { useTheme } from "./lib/theme";
 import AgentTrace from "./components/AgentTrace";
-import PlanView from "./components/PlanView";
-import ResultTabs from "./components/ResultTabs";
-import RiskPanel from "./components/RiskPanel";
+import PlannerForm from "./components/PlannerForm";
+import ResultShell, { VIEWS, type ViewId } from "./components/ResultShell";
 import RetryNotice from "./components/RetryNotice";
-import { fromHash } from "./lib/share";
+import SavedPlans from "./components/SavedPlans";
+import ShortcutHelp from "./components/ShortcutHelp";
+import Toasts, { useToasts } from "./components/Toasts";
+import TopBar from "./components/TopBar";
 
 type Status = "idle" | "running" | "done" | "error";
 
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const typing = (t: EventTarget | null) => t instanceof HTMLElement && (t.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName));
 
 export default function App() {
+  const { theme, toggle: toggleTheme } = useTheme();
+  const { toasts, push } = useToasts();
   const [status, setStatus] = useState<Status>("idle");
   const [events, setEvents] = useState<TraceEvent[]>([]);
   const [result, setResult] = useState<PlanResult | null>(null);
@@ -21,50 +27,51 @@ export default function App() {
   const [original, setOriginal] = useState<Plan | null>(null);
   const [error, setError] = useState("");
   const [retryAfter, setRetryAfter] = useState<number | undefined>();
+  const [screen, setScreen] = useState<"form" | "result">("form");
+  const [view, setView] = useState<ViewId>("plan");
+  const [saved, setSaved] = useState<SavedPlan[]>(loadSaved);
+  const [savedOpen, setSavedOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const [shared, setShared] = useState(false);
+  const planId = useRef(newId());
   const queue = useRef<TraceEvent[]>([]);
   const pending = useRef<PlanResult | null>(null);
   const timer = useRef<number>();
-  const resultRef = useRef<HTMLDivElement>(null);
-  const [shared, setShared] = useState(false);
+  const gPressed = useRef(false);
 
-  // Open a plan straight from a share link.
-  useEffect(() => {
-    void fromHash(window.location.hash).then((s) => {
-      if (!s) return;
-      setInput(s.input);
-      setOriginal(s.plan);
-      setResult({ plan: s.plan, trace: [], risks: s.risks, source: s.source, rounds: s.rounds, demoSeeded: false });
-      setShared(true);
+  const finish = useCallback(
+    (res: PlanResult, payload: PlanInputPayload) => {
+      setResult(res);
+      setOriginal(res.plan);
       setStatus("done");
-    });
-  }, []);
+      setScreen("result");
+      setView("plan");
+      setSaved(upsertSaved({ id: planId.current, savedAt: Date.now(), input: payload, result: res }));
+      push("Plan saved in this browser");
+    },
+    [push],
+  );
 
-  // The server can flush the whole stream at once. Release events one at a time
-  // so the agents' back-and-forth is readable, and show the plan only when the trace has played out.
+  // The server can flush the whole stream at once. Release events one at a time so the agents'
+  // back-and-forth is readable, and show the plan only when the trace has played out.
   const drain = useCallback(() => {
     const next = queue.current.shift();
     if (next) setEvents((prev) => [...prev, next]);
     if (queue.current.length === 0 && pending.current) {
-      setResult(pending.current);
-      setOriginal(pending.current.plan);
+      const { res, payload } = { res: pending.current, payload: pendingInput.current as PlanInputPayload };
       pending.current = null;
-      setStatus("done");
       window.clearInterval(timer.current);
       timer.current = undefined;
+      finish(res, payload);
     }
-  }, []);
+  }, [finish]);
+  const pendingInput = useRef<PlanInputPayload | null>(null);
 
   const startTimer = useCallback(() => {
-    if (timer.current === undefined) {
-      timer.current = window.setInterval(drain, queue.current.length > 12 ? 160 : 420);
-    }
+    if (timer.current === undefined) timer.current = window.setInterval(drain, queue.current.length > 12 ? 160 : 420);
   }, [drain]);
 
   useEffect(() => () => window.clearInterval(timer.current), []);
-
-  useEffect(() => {
-    if (status === "done") resultRef.current?.querySelector<HTMLElement>("#summary-heading")?.focus();
-  }, [status]);
 
   const run = useCallback(
     async (payload: PlanInputPayload) => {
@@ -72,6 +79,8 @@ export default function App() {
       timer.current = undefined;
       queue.current = [];
       pending.current = null;
+      pendingInput.current = payload;
+      planId.current = newId();
       setShared(false);
       setStatus("running");
       setEvents([]);
@@ -88,11 +97,8 @@ export default function App() {
             startTimer();
           }
         });
-        if (instant || queue.current.length === 0) {
-          setResult(res);
-          setOriginal(res.plan);
-          setStatus("done");
-        } else pending.current = res;
+        if (instant || queue.current.length === 0) finish(res, payload);
+        else pending.current = res;
       } catch (err) {
         window.clearInterval(timer.current);
         timer.current = undefined;
@@ -102,139 +108,155 @@ export default function App() {
         setStatus("error");
       }
     },
-    [startTimer],
+    [startTimer, finish],
   );
+
+  // Open a plan straight from a share link.
+  useEffect(() => {
+    void fromHash(window.location.hash).then((s) => {
+      if (!s) return;
+      setInput(s.input);
+      setOriginal(s.plan);
+      setResult({ plan: s.plan, trace: [], risks: s.risks, source: s.source, rounds: s.rounds, demoSeeded: false });
+      setEvents([]);
+      setShared(true);
+      setStatus("done");
+      setScreen("result");
+    });
+  }, []);
+
+  const changePlan = useCallback(
+    (plan: Plan) => {
+      setResult((r) => {
+        if (!r) return r;
+        const next = { ...r, plan };
+        if (!shared && input) setSaved(upsertSaved({ id: planId.current, savedAt: Date.now(), input, result: next }));
+        return next;
+      });
+    },
+    [input, shared],
+  );
+
+  const copyShare = useCallback(async () => {
+    if (!result || !input) return;
+    try {
+      const token = await encodeShare({ input, plan: result.plan, risks: result.risks, source: result.source, rounds: result.rounds });
+      await navigator.clipboard.writeText(`${location.origin}${location.pathname}${HASH_KEY}${token}`);
+      push("Share link copied");
+    } catch {
+      push("Could not copy the link");
+    }
+  }, [result, input, push]);
+
+  const openSaved = useCallback((p: SavedPlan) => {
+    planId.current = p.id;
+    setInput(p.input);
+    setOriginal(p.result.plan);
+    setResult(p.result);
+    setEvents(p.result.trace);
+    setShared(false);
+    setStatus("done");
+    setScreen("result");
+    setView("plan");
+    setSavedOpen(false);
+  }, []);
+
+  // Keyboard: 1 to 6 switch views, g then s shares, ? lists shortcuts.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || typing(e.target)) return;
+      if (e.key === "?") return setHelpOpen((v) => !v);
+      if (screen === "result" && /^[1-6]$/.test(e.key)) return setView(VIEWS[Number(e.key) - 1].id);
+      if (e.key === "g") {
+        gPressed.current = true;
+        window.setTimeout(() => (gPressed.current = false), 1200);
+      } else if (e.key === "s" && gPressed.current && result) {
+        gPressed.current = false;
+        void copyShare();
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [screen, result, copyShare]);
+
+  const showResult = screen === "result" && result && input;
 
   return (
     <>
-      <a className="skip" href="#workroom">
-        Skip to results
-      </a>
-      <header className="masthead">
-        <div className="wrap masthead-in">
-          <p className="wordmark">Gatherly</p>
-          <p className="masthead-note">An event plan that has already been argued with.</p>
-        </div>
-      </header>
+      <a className="skip" href="#main">Skip to content</a>
+      <TopBar
+        theme={theme}
+        onTheme={toggleTheme}
+        savedCount={saved.length}
+        savedOpen={savedOpen}
+        onSaved={() => setSavedOpen((v) => !v)}
+        canShare={!!result}
+        onShare={() => void copyShare()}
+        onHome={() => setScreen("form")}
+      />
+      {savedOpen && (
+        <SavedPlans
+          plans={saved}
+          onOpen={openSaved}
+          onRemove={(id) => setSaved(removeSaved(id))}
+          onClose={() => setSavedOpen(false)}
+          onNew={() => { setSavedOpen(false); setScreen("form"); }}
+        />
+      )}
+      {helpOpen && <ShortcutHelp onClose={() => setHelpOpen(false)} />}
 
-      <div className="wrap layout">
-        <aside className="side" aria-labelledby="form-heading">
-          <h1 id="form-heading">Plan an event</h1>
-          <p className="muted">Three agents draft it, attack it and fix it before you see it.</p>
-          <PlannerForm disabled={status === "running"} onSubmit={run} />
-        </aside>
+      <main id="main" className="wrap page">
+        {shared && showResult && (
+          <p className="banner warn" role="status">
+            You are viewing a shared plan. The agent trace is not included in share links, and your edits stay in this browser.
+          </p>
+        )}
 
-        <main id="workroom" className="work" tabIndex={-1}>
-          {status === "idle" && <Intro />}
+        {showResult && (
+          <ResultShell
+            result={result}
+            input={input}
+            original={original ?? result.plan}
+            events={events}
+            view={view}
+            onView={setView}
+            onPlanChange={changePlan}
+            onNew={() => setScreen("form")}
+          />
+        )}
 
-          {status === "running" && (
-            <section className="panel" aria-labelledby="trace-heading" aria-busy="true">
-              <div className="panel-head">
-                <h2 id="trace-heading">The agents at work</h2>
-                <p className="live-dot">Live <Elapsed /></p>
-              </div>
-              <AgentTrace events={events} running />
-              {events.length === 0 && <div className="skeleton" aria-hidden="true">
-                  <span />
-                  <span />
-                  <span />
-                </div>}
+        <div hidden={!!showResult}>
+          <div className="layout">
+            <aside className="side" aria-labelledby="form-heading">
+              <h1 id="form-heading" className="h2">Plan an event</h1>
+              <p className="muted">Three agents draft it, attack it and fix it before you see it.</p>
+              <PlannerForm disabled={status === "running"} onSubmit={run} />
+            </aside>
+            <section className="work" aria-label="Progress">
+              {status === "running" && (
+                <div className="card" aria-busy="true">
+                  <h2 className="h3">The agents at work</h2>
+                  <AgentTrace events={events} running />
+                </div>
+              )}
+              {status === "error" && (
+                <div className="card error-panel" role="alert">
+                  <h2 className="h3">The plan did not finish</h2>
+                  <p>{error}</p>
+                  {input && <RetryNotice seconds={retryAfter} onRetry={() => run(input)} />}
+                </div>
+              )}
+              {status === "done" && result && (
+                <div className="card">
+                  <p>Your plan is ready.</p>
+                  <button className="btn primary" onClick={() => setScreen("result")}>Open plan</button>
+                </div>
+              )}
             </section>
-          )}
-
-          {status === "error" && (
-            <section className="panel error-panel" role="alert">
-              <h2>The plan did not finish</h2>
-              <p>{error}</p>
-              {input && <RetryNotice seconds={retryAfter} onRetry={() => run(input)} />}
-            </section>
-          )}
-
-          {shared && status === "done" && (
-            <p className="notice-line" role="status">
-              You are viewing a shared plan. The agent trace is not included in share links, and your edits stay in this browser.
-            </p>
-          )}
-
-          <div ref={resultRef}>
-            {result && input && (
-              <ResultTabs
-                label="Plan results"
-                tabs={[
-                  {
-                    id: "plan",
-                    label: "Plan",
-                    panel: (
-                      <PlanView
-                        result={result}
-                        input={input}
-                        original={original ?? result.plan}
-                        onPlanChange={(plan) => setResult((r) => (r ? { ...r, plan } : r))}
-                      />
-                    ),
-                  },
-                  {
-                    id: "trace",
-                    label: "Agent trace",
-                    panel: (
-                      <section className="panel" aria-labelledby="trace-heading">
-                        <h2 id="trace-heading">What the agents did</h2>
-                        <AgentTrace events={events} running={false} />
-                      </section>
-                    ),
-                  },
-                  {
-                    id: "risks",
-                    label: result.risks.length ? `Risks (${result.risks.length})` : "Risks",
-                    panel: <RiskPanel risks={result.risks} />,
-                  },
-                ]}
-              />
-            )}
           </div>
-        </main>
-      </div>
-
-      <footer className="wrap foot">
-        <p>Plans are suggestions generated by AI. Confirm prices, permits and bookings yourself.</p>
-      </footer>
+        </div>
+      </main>
+      <Toasts toasts={toasts} />
     </>
-  );
-}
-
-function Elapsed() {
-  const [s, setS] = useState(0);
-  useEffect(() => {
-    const t = window.setInterval(() => setS((n) => n + 1), 1000);
-    return () => window.clearInterval(t);
-  }, []);
-  return <span className="elapsed">{Math.floor(s / 60)}:{String(s % 60).padStart(2, "0")}</span>;
-}
-
-function Intro() {
-  const roles = [
-    { Icon: ClipboardList, name: "Mastermind", text: "Splits your event into steps and names the risks specific to it." },
-    { Icon: Hammer, name: "Workhorse", text: "Drafts the schedule, the budget split and the checklist for each step." },
-    { Icon: Scale, name: "Devil's Advocate", text: "Checks for overspend, clashing times and forgotten items, then sends the work back." },
-  ];
-  return (
-    <section className="intro" aria-labelledby="intro-heading">
-      <h2 id="intro-heading">How a plan gets made</h2>
-      <ol className="intro-list">
-        {roles.map(({ Icon, name, text }) => (
-          <li key={name}>
-            <Icon size={22} aria-hidden="true" />
-            <div>
-              <h3>{name}</h3>
-              <p>{text}</p>
-            </div>
-          </li>
-        ))}
-      </ol>
-      <p className="muted">
-        Fill in the form and press Plan my event. Turn on demo mode to see the Devil&apos;s Advocate catch deliberate
-        mistakes.
-      </p>
-    </section>
   );
 }
