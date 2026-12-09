@@ -28,57 +28,62 @@ const DAY_START = 5 * 60; // 05:00
 const DAY_END = 24 * 60; // midnight
 const MAX_SPAN = 18 * 60;
 
+function checkBudgetSum(lines: BudgetLine[], budget: number): ValidatorFinding[] {
+  const sum = lines.reduce((a, l) => a + l.amount, 0);
+  if (sum === budget) return [];
+  return [{
+    code: "BUDGET_SUM",
+    severity: "critical",
+    area: "budget",
+    message: `Budget lines sum to ${sum} but the stated budget is ${budget} (off by ${sum - budget}).`,
+  }];
+}
+
+function checkBudgetLine(l: BudgetLine, budget: number): ValidatorFinding[] {
+  const findings: ValidatorFinding[] = [];
+  if (!Number.isInteger(l.amount) || l.amount < 0) {
+    findings.push({
+      code: "BUDGET_AMOUNT",
+      severity: "critical",
+      area: "budget",
+      message: `Line "${l.category}" has an invalid amount ${l.amount}.`,
+    });
+  }
+  if (budget > 0 && l.amount / budget > 0.7 && !/contingency/i.test(l.category)) {
+    findings.push({
+      code: "BUDGET_CONCENTRATION",
+      severity: "minor",
+      area: "budget",
+      message: `"${l.category}" takes ${Math.round((l.amount / budget) * 100)}% of the budget, which is unusually concentrated.`,
+    });
+  }
+  if (l.min !== undefined && l.amount < l.min) {
+    findings.push({
+      code: "BUDGET_BELOW_MIN",
+      severity: "major",
+      area: "budget",
+      message: `${l.category} at ${l.amount} is below its floor of ${l.min}.`,
+    });
+  }
+  if (l.target !== undefined && l.amount > l.target) {
+    findings.push({
+      code: "BUDGET_ABOVE_TARGET",
+      severity: "minor",
+      area: "budget",
+      message: `${l.category} at ${l.amount} is above its target of ${l.target}.`,
+    });
+  }
+  return findings;
+}
+
 export function validateBudget(
   lines: BudgetLine[],
   budget: number,
   guests: number,
 ): ValidatorFinding[] {
   const findings: ValidatorFinding[] = [];
-  const sum = lines.reduce((a, l) => a + l.amount, 0);
-  if (sum !== budget) {
-    findings.push({
-      code: "BUDGET_SUM",
-      severity: "critical",
-      area: "budget",
-      message: `Budget lines sum to ${sum} but the stated budget is ${budget} (off by ${sum - budget}).`,
-    });
-  }
-  for (const l of lines) {
-    if (!Number.isInteger(l.amount) || l.amount < 0) {
-      findings.push({
-        code: "BUDGET_AMOUNT",
-        severity: "critical",
-        area: "budget",
-        message: `Line "${l.category}" has an invalid amount ${l.amount}.`,
-      });
-    }
-    if (budget > 0 && l.amount / budget > 0.7 && !/contingency/i.test(l.category)) {
-      findings.push({
-        code: "BUDGET_CONCENTRATION",
-        severity: "minor",
-        area: "budget",
-        message: `"${l.category}" takes ${Math.round((l.amount / budget) * 100)}% of the budget, which is unusually concentrated.`,
-      });
-    }
-  }
-  for (const l of lines) {
-    if (l.min !== undefined && l.amount < l.min) {
-      findings.push({
-        code: "BUDGET_BELOW_MIN",
-        severity: "major",
-        area: "budget",
-        message: `${l.category} at ${l.amount} is below its floor of ${l.min}.`,
-      });
-    }
-    if (l.target !== undefined && l.amount > l.target) {
-      findings.push({
-        code: "BUDGET_ABOVE_TARGET",
-        severity: "minor",
-        area: "budget",
-        message: `${l.category} at ${l.amount} is above its target of ${l.target}.`,
-      });
-    }
-  }
+  findings.push(...checkBudgetSum(lines, budget));
+  for (const l of lines) findings.push(...checkBudgetLine(l, budget));
   const contingency = lines.find((l) => /contingency|buffer|emergency/i.test(l.category));
   if (!contingency) {
     findings.push({

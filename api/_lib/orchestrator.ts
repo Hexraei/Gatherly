@@ -211,17 +211,24 @@ async function draftPlan(
   const partials = await Promise.all(
     deliverables.map((d) => draftDeliverable(ctx, stepFor(steps, d), d, prior, issuesToFix, round)),
   );
+  mergePartials(plan, partials);
+  fillPlanGaps(ctx, plan);
+}
+
+function mergePartials(plan: Plan, partials: Array<Partial<Plan>>): void {
   for (const part of partials) {
     if (part.schedule) plan.schedule = part.schedule;
     if (part.budget) plan.budget = part.budget;
     if (part.checklist) plan.checklist = part.checklist;
   }
-  if (!plan.schedule.length || !plan.budget.length || !plan.checklist.length) {
-    const fb = fallbackPlan(ctx.input);
-    if (!plan.schedule.length) plan.schedule = fb.schedule;
-    if (!plan.budget.length) plan.budget = fb.budget;
-    if (!plan.checklist.length) plan.checklist = fb.checklist;
-  }
+}
+
+function fillPlanGaps(ctx: Ctx, plan: Plan): void {
+  if (plan.schedule.length && plan.budget.length && plan.checklist.length) return;
+  const fb = fallbackPlan(ctx.input);
+  if (!plan.schedule.length) plan.schedule = fb.schedule;
+  if (!plan.budget.length) plan.budget = fb.budget;
+  if (!plan.checklist.length) plan.checklist = fb.checklist;
 }
 
 /** Deterministic repairs after every drafting pass: exact sum, day-fit schedule, possible due dates. */

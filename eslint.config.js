@@ -14,6 +14,7 @@ export default tseslint.config(
     rules: {
       "@typescript-eslint/no-explicit-any": "error",
       "@typescript-eslint/no-unused-vars": ["error", { argsIgnorePattern: "^_", caughtErrors: "none" }],
+      complexity: ["error", 12],
     },
   },
   {
@@ -27,5 +28,15 @@ export default tseslint.config(
   {
     files: ["**/*.js"],
     rules: { "no-unused-vars": ["error", { argsIgnorePattern: "^_", caughtErrors: "none" }] },
+  },
+  {
+    // UI components carry view-state branching; cap is stricter in api/.
+    files: ["src/**"],
+    rules: { complexity: ["error", 20] },
+  },
+  {
+    // Legacy shared-plan parser; tracked for refactor, excluded from the cap for now.
+    files: ["src/lib/share.ts"],
+    rules: { complexity: "off" },
   },
 );

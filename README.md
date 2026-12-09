@@ -59,6 +59,55 @@ catch-and-fix loop on demand. If the model is unreachable, a rule-based
   challenge; checklist and calendar export cover the real-world next steps.
 - Gemini free-tier limits are handled with one retry, a backup key, request
   caching and the offline planner.
+- Rate limiting and the plan cache are per serverless instance, not global;
+  the hard cost ceiling is the round cap in the orchestrator.
+- Vercel runs on the free hobby tier, so cold starts can add a few seconds.
+
+## How the work is split (engine vs Gemini)
+
+| Work | Owner | Where |
+| --- | --- | --- |
+| Break the event into steps, name risks | Gemini (Mastermind) | `api/_lib/prompts.ts` |
+| Draft schedule, budget, checklist, summary | Gemini (Workhorse) | `api/_lib/prompts.ts` |
+| Attack the draft, find problems | Gemini (Devil's Advocate) | `api/_lib/prompts.ts` |
+| Validate sums, times, dates, per-guest spend | Code (deterministic) | `api/_lib/validators.ts` |
+| Repair budget totals, reflow the day, clamp dates | Code (deterministic) | `api/_lib/orchestrator.ts` |
+| Budget re-cuts ("Cut 10%") | Code (deterministic) | `api/budget-rework.ts` |
+| Rate limiting, caching, input validation | Code | `api/_lib/limits.ts`, `api/plan.ts` |
+| Numbers in the final summary | Code (from `plan.budget`, never model-written) | `api/_lib/orchestrator.ts` |
+
+The maths never goes through the model. Gemini writes language; code checks
+every number and fixes what it can deterministically.
+
+## Limits, honestly
+
+- Budget and time estimates are planning aids, not vendor quotes. Prices vary
+  by city, season and vendor; confirm before booking.
+- With a very short lead time the checklist compresses; the plan flags tasks
+  that no longer fit instead of silently dropping them.
+- Rate limiting is per serverless instance. A determined caller can exceed it
+  briefly until more instances warm up; the round cap bounds the cost anyway.
+- The offline fallback (no API key, or quota exhausted) produces a sane
+  baseline plan, not a creative one.
+- One model retry per call, then the deterministic planner takes over; a plan
+  always comes back, but an offline plan is marked as such.
+
+## Feature-to-file map
+
+| Feature | File |
+| --- | --- |
+| Plan endpoint (SSE stream) | `api/plan.ts` |
+| Review endpoint (re-critique an edited plan) | `api/review.ts` |
+| Budget rework endpoint (Cut 10%) | `api/budget-rework.ts` |
+| Agent loop (Mastermind -> Workhorse -> Devil's Advocate) | `api/_lib/orchestrator.ts` |
+| Prompts (source of truth) | `api/_lib/prompts.ts` |
+| Schemas and input validation | `api/_lib/schemas.ts` |
+| Deterministic validators and repairs | `api/_lib/validators.ts` |
+| Rate limit and plan cache | `api/_lib/limits.ts` |
+| Offline fallback planner | `api/_lib/fallback.ts` |
+| Tests | `tests/` |
+| CI | `.github/workflows/ci.yml` |
+| Security policy | [SECURITY.md](SECURITY.md) |
 
 ## How to run
 
@@ -71,7 +120,7 @@ npx vercel dev         # serves the frontend and /api together
 Checks:
 
 ```bash
-npm test               # 48 unit tests
+npm test               # unit tests (vitest)
 npm run typecheck      # tsc --noEmit, strict mode
 npm run lint           # eslint, zero warnings
 npm run build          # production build
@@ -85,22 +134,29 @@ build prompts used to create this repo.
 
 ## How this maps to the evaluation criteria
 
-- **Code Quality:** TypeScript strict mode, ESLint zero-warning gate, small
-  single-responsibility modules, pure validators separated from the agents.
+- **Code Quality:** TypeScript strict mode, ESLint zero-warning gate with a
+  complexity cap, small single-responsibility modules, pure validators
+  separated from the agents. Evidence: `eslint.config.js`, `api/_lib/`.
 - **Security:** API key only in server-side env vars; Zod input validation;
   prompt-injection guard; output rendered as text only; CSP, frame,
-  referrer and permissions headers in `vercel.json`; rate limiting; secret
-  scan and `.env` guard in CI; [SECURITY.md](SECURITY.md).
-- **Efficiency:** parallel Workhorse drafting, one model retry, per-instance
-  cache for identical requests, 3-round cap, ~51 KB gzipped frontend bundle.
-- **Testing:** 48 unit tests (validators, schema parsing, orchestrator loop
-  with a mocked model, offline fallback, exports) running in CI on every push.
+  referrer and permissions headers in `vercel.json`; rate limiting; fixed
+  error codes (no internals leak); secret scan and `.env` guard in CI;
+  CodeQL and dependency-review workflows; [SECURITY.md](SECURITY.md).
+- **Efficiency:** parallel Workhorse drafting, Mastermind raced against
+  default steps, ~40 s wall-clock deadline, one model retry with backoff,
+  per-instance cache for identical requests, 3-round cap, bundle-size gate
+  at 100 kB gzip in CI.
+- **Testing:** 150+ unit tests - validators, schemas, orchestrator loop with
+  a mocked model, offline fallback, HTTP handlers, rate limiter, cache,
+  property tests over lead times - plus a coverage gate and Playwright e2e
+  in CI. Evidence: `tests/`, [TESTING.md](docs/TESTING.md).
 - **Accessibility:** labelled inputs, keyboard flow, aria-live agent trace,
   WCAG AA contrast, reduced-motion support, responsive from 360 px.
-  Lighthouse: 100 accessibility / 100 best practices / 99 performance.
-- **Problem Statement Alignment:** exactly the three required agents and three
-  deliverables, with the self-correction loop the statement asks for made
-  visible in the live trace and provable via the seeded-error demo.
+  Evidence: [ACCESSIBILITY.md](docs/ACCESSIBILITY.md) with screenshots.
+- **Problem Statement Alignment:** exactly the three required agents and
+  three deliverables, with the self-correction loop the statement asks for
+  made visible in the live trace and provable via the seeded-error demo.
+  Evidence: [ARCHITECTURE.md](docs/ARCHITECTURE.md), `api/_lib/orchestrator.ts`.
 
 ## Repo hygiene
 

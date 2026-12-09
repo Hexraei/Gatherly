@@ -7,10 +7,19 @@ export default defineConfig({
     outDir: "dist",
     sourcemap: false,
   },
+  preview: {
+    headers: {
+      "Content-Security-Policy":
+        "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'",
+      "X-Content-Type-Options": "nosniff",
+      "X-Frame-Options": "DENY",
+    },
+  },
   test: {
+    exclude: ["e2e/**", "node_modules/**"],
     coverage: {
       provider: "v8",
-      thresholds: { lines: 60 },
+      thresholds: { lines: 90 },
       include: ["api/**", "src/lib/**"],
     },
   },

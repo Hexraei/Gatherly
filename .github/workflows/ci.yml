@@ -3,9 +3,11 @@ name: CI
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
 
 jobs:
-  build:
+  check:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -18,6 +20,7 @@ jobs:
       - run: npx eslint . --max-warnings 0
       - run: npx vitest run --coverage
       - run: npm run build
+      - run: node scripts/bundle-size.mjs
       - run: npm audit --audit-level=high
       - name: Repo guard
         run: |
@@ -26,12 +29,29 @@ jobs:
             echo "Commit message contains a co-author trailer" && exit 1
           fi
           if git ls-files | grep -E '(^|/)\.env' | grep -v '.env.example'; then
-            echo "A .env file is tracked" && exit 1
+            echo "An env file is checked in" && exit 1
           fi
-          SIZE_KB=$(du -sk --exclude=.git . | cut -f1)
-          if [ "$SIZE_KB" -gt 8192 ]; then
-            echo "Repo exceeds 8 MB" && exit 1
+          if git ls-files | grep -E '(^|/)[^/]+$' | xargs -I{} du -k {} | awk '$1 > 8192 {print; bad=1} END {exit bad}'; then
+            echo "A file over 8 MB is checked in" && exit 1
           fi
           if grep -RInE 'AIza[0-9A-Za-z_-]{20,}|ghp_[0-9A-Za-z]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY' --exclude-dir=node_modules --exclude-dir=dist .; then
             echo "Possible secret in repo" && exit 1
           fi
+
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-traces
+          path: test-results/
+          retention-days: 3
