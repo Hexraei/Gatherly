@@ -24,8 +24,8 @@ describe("BudgetChart", () => {
   });
 
   it("warns when lines do not match the budget", () => {
-    render(<BudgetChart lines={lines} budget={12000} guests={20} currency="INR" />);
-    expect(screen.getByText(/differs from your/i)).toBeTruthy();
+    render(<BudgetChart lines={lines} budget={9000} guests={20} currency="INR" />);
+    expect(screen.getByText(/over your/i)).toBeTruthy();
   });
 });
 
@@ -84,5 +84,47 @@ describe("streamPlan", () => {
     const err = await streamPlan(payload, () => {}).catch((e: unknown) => e);
     expect(err).toBeInstanceOf(PlanError);
     expect((err as PlanError).retryAfterSeconds).toBe(42);
+  });
+});
+
+describe("editing and re-check", () => {
+  const input: PlanInputPayload = { eventType: "birthday", date: "2030-01-01", budget: 1000, currency: "INR", guests: 5 };
+  const plan = {
+    summary: "s",
+    schedule: [{ start: "10:00", end: "11:00", title: "Party", owner: "Host" }],
+    budget: [{ category: "Venue", amount: 600 }, { category: "Food", amount: 400 }],
+    checklist: [{ task: "Book venue", phase: "before" as const, due: "2029-12-30", priority: "high" as const, category: "venue" }],
+  };
+  const result = { plan, trace: [], risks: [], source: "gemini" as const, rounds: 0, demoSeeded: false };
+
+  it("reports an edited amount and warns when the budget drifts", async () => {
+    const { default: PlanView } = await import("../src/components/PlanView");
+    const onPlanChange = vi.fn();
+    render(<PlanView result={result} input={input} original={plan} onPlanChange={onPlanChange} />);
+    fireEvent.click(screen.getByRole("button", { name: /edit plan/i }));
+    fireEvent.change(screen.getByLabelText("Venue amount"), { target: { value: "700" } });
+    expect(onPlanChange.mock.calls[0][0].budget[0].amount).toBe(700);
+  });
+
+  it("shows the over-budget warning for drifted lines", async () => {
+    const { default: PlanView } = await import("../src/components/PlanView");
+    const drifted = { ...plan, budget: [{ category: "Venue", amount: 800 }, { category: "Food", amount: 400 }] };
+    render(<PlanView result={{ ...result, plan: drifted }} input={input} original={plan} onPlanChange={() => {}} />);
+    expect(screen.getByRole("status").textContent).toMatch(/200.*over/);
+  });
+
+  it("posts the edited plan to /api/review and shows the verdict", async () => {
+    const { default: Recheck } = await import("../src/components/Recheck");
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ issues: [{ severity: "major", area: "budget", evidence: "Over by 200", suggestedFix: "Cut decor" }], verdict: "needs_work", source: "gemini" })),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    render(<Recheck input={{ ...input, demoMode: true }} plan={{ ...plan, checklist: [{ ...plan.checklist[0], done: true }] }} dirty />);
+    fireEvent.click(screen.getByRole("button", { name: /re-check/i }));
+    expect(await screen.findByText("Needs more work")).toBeTruthy();
+    expect(screen.getByText("Over by 200")).toBeTruthy();
+    const body = JSON.parse(fetchMock.mock.calls[0][1].body as string);
+    expect(body.inputs).not.toHaveProperty("demoMode");
+    expect(body.plan.checklist[0]).not.toHaveProperty("done");
   });
 });

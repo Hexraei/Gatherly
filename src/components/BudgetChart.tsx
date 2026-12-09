@@ -11,15 +11,20 @@ export default function BudgetChart({
   budget,
   guests,
   currency,
+  editing,
+  onAmount,
 }: {
   lines: BudgetLine[];
   budget: number;
   guests: number;
   currency: string;
+  editing?: boolean;
+  onAmount?: (index: number, amount: number) => void;
 }) {
   const total = lines.reduce((a, l) => a + l.amount, 0);
   const perGuest = guests > 0 ? Math.round(budget / guests) : 0;
-  const balanced = total === budget;
+  const drift = total - budget;
+  const balanced = drift === 0;
   let offset = 0;
   if (lines.length === 0) return <p className="muted">No budget lines came back. Try planning again.</p>;
 
@@ -66,7 +71,20 @@ export default function BudgetChart({
                 {l.category}
                 {l.notes && <span className="budget-note">{l.notes}</span>}
               </span>
-              <span className="budget-amt">{formatMoney(l.amount, currency)}</span>
+              {editing && onAmount ? (
+                <input
+                  className="amt-input"
+                  type="number"
+                  inputMode="numeric"
+                  min={0}
+                  step={1}
+                  aria-label={`${l.category} amount`}
+                  value={l.amount}
+                  onChange={(e) => onAmount(i, e.target.valueAsNumber)}
+                />
+              ) : (
+                <span className="budget-amt">{formatMoney(l.amount, currency)}</span>
+              )}
               <span className="budget-pct">{pct.toFixed(0)}%</span>
               <span className="bar" aria-hidden="true">
                 <span className="bar-fill" style={{ width: `${Math.min(100, pct)}%`, background: COLORS[i % COLORS.length] }} />
@@ -76,10 +94,10 @@ export default function BudgetChart({
         })}
       </ul>
 
-      <p className={`budget-check${balanced ? "" : " is-off"}`}>
+      <p className={`budget-check${balanced ? "" : " is-off"}`} role={balanced ? undefined : "status"}>
         {balanced
           ? `Lines add up to exactly ${formatMoney(budget, currency)}.`
-          : `Lines add up to ${formatMoney(total, currency)}, which differs from your ${formatMoney(budget, currency)} budget.`}
+          : `Lines add up to ${formatMoney(total, currency)}: ${formatMoney(Math.abs(drift), currency)} ${drift > 0 ? "over" : "under"} your ${formatMoney(budget, currency)} budget.`}
       </p>
     </div>
   );

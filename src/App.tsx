@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ClipboardList, Hammer, Scale } from "lucide-react";
-import { PlanError, streamPlan, type PlanInputPayload, type PlanResult, type TraceEvent } from "./lib/api";
+import { PlanError, streamPlan, type Plan, type PlanInputPayload, type PlanResult, type TraceEvent } from "./lib/api";
 import PlannerForm from "./components/PlannerForm";
 import AgentTrace from "./components/AgentTrace";
 import PlanView from "./components/PlanView";
@@ -17,6 +17,7 @@ export default function App() {
   const [events, setEvents] = useState<TraceEvent[]>([]);
   const [result, setResult] = useState<PlanResult | null>(null);
   const [input, setInput] = useState<PlanInputPayload | null>(null);
+  const [original, setOriginal] = useState<Plan | null>(null);
   const [error, setError] = useState("");
   const [retryAfter, setRetryAfter] = useState<number | undefined>();
   const queue = useRef<TraceEvent[]>([]);
@@ -31,6 +32,7 @@ export default function App() {
     if (next) setEvents((prev) => [...prev, next]);
     if (queue.current.length === 0 && pending.current) {
       setResult(pending.current);
+      setOriginal(pending.current.plan);
       pending.current = null;
       setStatus("done");
       window.clearInterval(timer.current);
@@ -73,6 +75,7 @@ export default function App() {
         });
         if (instant || queue.current.length === 0) {
           setResult(res);
+          setOriginal(res.plan);
           setStatus("done");
         } else pending.current = res;
       } catch (err) {
@@ -137,7 +140,18 @@ export default function App() {
               <ResultTabs
                 label="Plan results"
                 tabs={[
-                  { id: "plan", label: "Plan", panel: <PlanView result={result} input={input} /> },
+                  {
+                    id: "plan",
+                    label: "Plan",
+                    panel: (
+                      <PlanView
+                        result={result}
+                        input={input}
+                        original={original ?? result.plan}
+                        onPlanChange={(plan) => setResult((r) => (r ? { ...r, plan } : r))}
+                      />
+                    ),
+                  },
                   {
                     id: "trace",
                     label: "Agent trace",
