@@ -71,7 +71,7 @@ npx vercel dev         # serves the frontend and /api together
 Checks:
 
 ```bash
-npm test               # 42 unit tests
+npm test               # 48 unit tests
 npm run typecheck      # tsc --noEmit, strict mode
 npm run lint           # eslint, zero warnings
 npm run build          # production build
@@ -93,7 +93,7 @@ build prompts used to create this repo.
   scan and `.env` guard in CI; [SECURITY.md](SECURITY.md).
 - **Efficiency:** parallel Workhorse drafting, one model retry, per-instance
   cache for identical requests, 3-round cap, ~51 KB gzipped frontend bundle.
-- **Testing:** 42 unit tests (validators, schema parsing, orchestrator loop
+- **Testing:** 48 unit tests (validators, schema parsing, orchestrator loop
   with a mocked model, offline fallback, exports) running in CI on every push.
 - **Accessibility:** labelled inputs, keyboard flow, aria-live agent trace,
   WCAG AA contrast, reduced-motion support, responsive from 360 px.
