@@ -197,3 +197,14 @@ input:disabled, select:disabled, textarea:disabled { background: #ece8de; color:
   .layout { display: block; }
   .panel { break-inside: avoid; }
 }
+
+.tablist { display: flex; gap: 4px; border-bottom: 2px solid var(--ink); margin-bottom: 20px; overflow-x: auto; }
+.tablist [role="tab"] { font: inherit; font-weight: 600; background: transparent; border: 0; border-bottom: 4px solid transparent; padding: 10px 16px; min-height: 44px; cursor: pointer; color: var(--muted); margin-bottom: -2px; white-space: nowrap; }
+.tablist [role="tab"][aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
+.tablist [role="tab"]:hover { color: var(--ink); }
+[role="tabpanel"]:focus-visible { outline-offset: 6px; }
+.summary-risk { font-weight: 600; color: #8a4a10; }
+.skeleton { display: grid; gap: 12px; }
+.skeleton span { display: block; height: 14px; background: var(--line); animation: pulse 1.4s ease-in-out infinite; }
+.skeleton span:nth-child(2) { width: 80%; }
+.skeleton span:nth-child(3) { width: 60%; }

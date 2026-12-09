@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ClipboardList, Hammer, Scale } from "lucide-react";
-import { streamPlan, type PlanInputPayload, type PlanResult, type TraceEvent } from "./lib/api";
+import { PlanError, streamPlan, type PlanInputPayload, type PlanResult, type TraceEvent } from "./lib/api";
 import PlannerForm from "./components/PlannerForm";
 import AgentTrace from "./components/AgentTrace";
 import PlanView from "./components/PlanView";
+import ResultTabs from "./components/ResultTabs";
+import RiskPanel from "./components/RiskPanel";
+import RetryNotice from "./components/RetryNotice";
 
 type Status = "idle" | "running" | "done" | "error";
 
@@ -15,6 +18,7 @@ export default function App() {
   const [result, setResult] = useState<PlanResult | null>(null);
   const [input, setInput] = useState<PlanInputPayload | null>(null);
   const [error, setError] = useState("");
+  const [retryAfter, setRetryAfter] = useState<number | undefined>();
   const queue = useRef<TraceEvent[]>([]);
   const pending = useRef<PlanResult | null>(null);
   const timer = useRef<number>();
@@ -56,6 +60,7 @@ export default function App() {
       setEvents([]);
       setResult(null);
       setError("");
+      setRetryAfter(undefined);
       setInput(payload);
       const instant = reducedMotion();
       try {
@@ -75,6 +80,7 @@ export default function App() {
         timer.current = undefined;
         queue.current = [];
         setError(err instanceof Error ? err.message : "Something went wrong.");
+        setRetryAfter(err instanceof PlanError ? err.retryAfterSeconds : undefined);
         setStatus("error");
       }
     },
@@ -103,13 +109,18 @@ export default function App() {
         <main id="workroom" className="work" tabIndex={-1}>
           {status === "idle" && <Intro />}
 
-          {status !== "idle" && (
-            <section className="panel" aria-labelledby="trace-heading" aria-busy={status === "running"}>
+          {status === "running" && (
+            <section className="panel" aria-labelledby="trace-heading" aria-busy="true">
               <div className="panel-head">
                 <h2 id="trace-heading">The agents at work</h2>
-                {status === "running" && <p className="live-dot">Live</p>}
+                <p className="live-dot">Live</p>
               </div>
-              <AgentTrace events={events} running={status === "running"} />
+              <AgentTrace events={events} running />
+              {events.length === 0 && <div className="skeleton" aria-hidden="true">
+                  <span />
+                  <span />
+                  <span />
+                </div>}
             </section>
           )}
 
@@ -117,15 +128,35 @@ export default function App() {
             <section className="panel error-panel" role="alert">
               <h2>The plan did not finish</h2>
               <p>{error}</p>
-              {input && (
-                <button className="btn" onClick={() => run(input)}>
-                  Try again
-                </button>
-              )}
+              {input && <RetryNotice seconds={retryAfter} onRetry={() => run(input)} />}
             </section>
           )}
 
-          <div ref={resultRef}>{result && input && <PlanView result={result} input={input} />}</div>
+          <div ref={resultRef}>
+            {result && input && (
+              <ResultTabs
+                label="Plan results"
+                tabs={[
+                  { id: "plan", label: "Plan", panel: <PlanView result={result} input={input} /> },
+                  {
+                    id: "trace",
+                    label: "Agent trace",
+                    panel: (
+                      <section className="panel" aria-labelledby="trace-heading">
+                        <h2 id="trace-heading">What the agents did</h2>
+                        <AgentTrace events={events} running={false} />
+                      </section>
+                    ),
+                  },
+                  {
+                    id: "risks",
+                    label: result.risks.length ? `Risks (${result.risks.length})` : "Risks",
+                    panel: <RiskPanel risks={result.risks} />,
+                  },
+                ]}
+              />
+            )}
+          </div>
         </main>
       </div>
 

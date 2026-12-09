@@ -12,9 +12,9 @@ const EVENT_TYPES = [
 ];
 
 const EXAMPLES = [
+  { label: "College fest, 300 guests, 80k", eventType: "college_fest", guests: "300", budget: "80000" },
   { label: "Birthday, 30 guests, 25k", eventType: "birthday", guests: "30", budget: "25000" },
   { label: "Workshop, 80 guests, 40k", eventType: "workshop", guests: "80", budget: "40000" },
-  { label: "College fest, 500 guests, 3L", eventType: "college_fest", guests: "500", budget: "300000" },
 ];
 
 function localDate(offsetDays = 0): string {
@@ -233,7 +233,7 @@ export default function PlannerForm({
           <strong>
             <FlaskConical size={14} aria-hidden="true" /> Demo mode
           </strong>
-          <span>Seed an overspend, a timing clash and a missing item so you can watch them get caught.</span>
+          <span>Seed mistakes so you can watch the Devil's Advocate catch them.</span>
         </span>
       </label>
 

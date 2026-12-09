@@ -63,25 +63,43 @@ export interface PlanResult {
   demoSeeded: boolean;
 }
 
+export class PlanError extends Error {
+  constructor(
+    message: string,
+    readonly retryAfterSeconds?: number,
+  ) {
+    super(message);
+  }
+}
+
 export async function streamPlan(
   input: PlanInputPayload,
   onEvent: (e: TraceEvent) => void,
 ): Promise<PlanResult> {
-  const res = await fetch("/api/plan", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify(input),
-  });
+  let res: Response;
+  try {
+    res = await fetch("/api/plan", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(input),
+    });
+  } catch {
+    throw new PlanError("Could not reach the planner. Check your connection and try again.");
+  }
   if (!res.ok || !res.body) {
     let detail = `Request failed (${res.status}).`;
+    let retry: number | undefined;
     try {
-      const data = (await res.json()) as { error?: string; details?: { message: string }[] };
+      const data = (await res.json()) as { error?: string; retryAfterSeconds?: number; details?: { message: string }[] };
       if (data.details?.length) detail = data.details.map((d) => d.message).join(" ");
-      else if (data.error === "rate_limited") detail = "Too many requests. Wait a minute and try again.";
+      else if (data.error === "rate_limited") {
+        retry = data.retryAfterSeconds ?? 30;
+        detail = "Too many requests. Please wait before planning again.";
+      }
     } catch {
       // keep default
     }
-    throw new Error(detail);
+    throw new PlanError(detail, retry);
   }
   const reader = res.body.getReader();
   const decoder = new TextDecoder();

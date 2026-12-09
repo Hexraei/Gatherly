@@ -3,7 +3,6 @@ import { CalendarPlus, Check, Clipboard, FileText, TriangleAlert } from "lucide-
 import type { Plan, PlanInputPayload, PlanResult } from "../lib/api";
 import { download, toICS, toText } from "../lib/export";
 import BudgetChart from "./BudgetChart";
-import RiskPanel from "./RiskPanel";
 
 const PHASES = [
   { key: "before", label: "Before the event" },
@@ -126,6 +125,11 @@ export default function PlanView({ result, input }: { result: PlanResult; input:
           Your {type} plan
         </h2>
         <p className="summary-text">{plan.summary}</p>
+        {risks.length > 0 && (
+          <p className="summary-risk">
+            {risks.length} open risk{risks.length === 1 ? "" : "s"} the agents could not fully resolve. See the Risks tab.
+          </p>
+        )}
         <div className="actions">
           <button className="btn primary" onClick={() => download("event-plan.ics", toICS(plan, input), "text/calendar")}>
             <CalendarPlus size={16} aria-hidden="true" /> Add to calendar (.ics)
@@ -142,8 +146,6 @@ export default function PlanView({ result, input }: { result: PlanResult; input:
           </button>
         </div>
       </section>
-
-      {risks.length > 0 && <RiskPanel risks={risks} />}
 
       <div className="plan-cols">
         <section className="panel" aria-labelledby="budget-heading">

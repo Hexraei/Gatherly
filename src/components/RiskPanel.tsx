@@ -2,6 +2,16 @@ import { ShieldAlert } from "lucide-react";
 import type { Issue } from "../lib/api";
 
 export default function RiskPanel({ risks }: { risks: Issue[] }) {
+  if (risks.length === 0) {
+    return (
+      <section className="panel" aria-labelledby="risk-heading">
+        <h2 id="risk-heading">
+          <ShieldAlert size={20} aria-hidden="true" /> Still open
+        </h2>
+        <p>Nothing left open. The Devil&apos;s Advocate had no unresolved issues when the plan was finalised.</p>
+      </section>
+    );
+  }
   return (
     <section className="panel risk-panel" aria-labelledby="risk-heading">
       <h2 id="risk-heading">
