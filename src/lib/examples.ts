@@ -1,5 +1,5 @@
 import type { BudgetLine, ChecklistItem, Issue, Plan, PlanInputPayload, PlanResult, ScheduleItem, TraceEvent } from "./api";
-import { localDate } from "./form";
+import { addDays, localDate } from "./dates";
 
 // Stored example plans. They open instantly with no model call, so the first click never waits or fails.
 // Dates are computed from today so the plans always look current; amounts are fixed and add up exactly.
@@ -176,14 +176,18 @@ const SPECS: Spec[] = [
   },
 ];
 
+export { addDays };
+
 export const EXAMPLE_LIST = SPECS.map(({ id, label }) => ({ id, label }));
 
-export function addDays(date: string, days: number): string {
-  const [y, m, d] = date.split("-").map(Number);
-  const out = new Date(y, m - 1, d + days);
-  const p = (n: number) => String(n).padStart(2, "0");
-  return `${out.getFullYear()}-${p(out.getMonth() + 1)}-${p(out.getDate())}`;
-}
+/** The same examples as form values, so the chips and the stored plans can never drift apart. */
+export const FORM_EXAMPLES = SPECS.map((s) => ({
+  label: s.label,
+  eventType: s.input.eventType,
+  guests: String(s.input.guests),
+  budget: String(s.input.budget),
+  notes: s.input.notes ?? "",
+}));
 
 const AFTER = ["Mastermind is breaking the event into steps.", "Workhorse drafted the plan.", "Workhorse drafted the plan again."];
 

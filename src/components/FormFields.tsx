@@ -1,5 +1,7 @@
 import { AlertCircle } from "lucide-react";
-import { EVENT_TYPES, localDate, notesMax, type FormErrors, type FormValues } from "../lib/form";
+import { BUDGET_MAX, BUDGET_MIN, CURRENCIES, GUESTS_MAX, GUESTS_MIN, grouped } from "../lib/limits";
+import { localDate } from "../lib/dates";
+import { EVENT_TYPES, notesMax, type FormErrors, type FormValues } from "../lib/form";
 
 function FieldError({ id, message }: { id: string; message?: string }) {
   return message ? (
@@ -39,7 +41,7 @@ export default function FormFields({ values: v, errors, disabled, set, id }: Pro
       <div className="field">
         <label htmlFor={id("guests")}>Guests</label>
         <input id={id("guests")} inputMode="numeric" value={v.guests} onChange={(e) => set("guests", e.target.value)} disabled={disabled} {...aria("guests", true)} />
-        <Hint id={id("guests-hint")}>Between 1 and 5,000.</Hint>
+        <Hint id={id("guests-hint")}>{`Between ${GUESTS_MIN} and ${grouped(GUESTS_MAX)}.`}</Hint>
         {err("guests")}
       </div>
 
@@ -67,11 +69,13 @@ export default function FormFields({ values: v, errors, disabled, set, id }: Pro
         <label htmlFor={id("budget")}>Budget</label>
         <div className="money">
           <select aria-label="Currency" value={v.currency} onChange={(e) => set("currency", e.target.value)} disabled={disabled}>
-            <option>INR</option><option>USD</option><option>EUR</option><option>GBP</option>
+            {CURRENCIES.map((c) => (
+              <option key={c}>{c}</option>
+            ))}
           </select>
           <input id={id("budget")} inputMode="numeric" value={v.budget} onChange={(e) => set("budget", e.target.value)} disabled={disabled} {...aria("budget", true)} />
         </div>
-        <Hint id={id("budget-hint")}>Whole number, 500 to 10,000,000. The plan will add up to exactly this.</Hint>
+        <Hint id={id("budget-hint")}>{`Whole number, ${grouped(BUDGET_MIN)} to ${grouped(BUDGET_MAX)}. The plan will add up to exactly this.`}</Hint>
         {err("budget")}
       </div>
 

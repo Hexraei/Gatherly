@@ -35,3 +35,15 @@ describe("toPayload", () => {
     expect(toPayload({ ...ok, eventTypeOther: "stale" }).eventTypeOther).toBeUndefined();
   });
 });
+
+describe("shared limits and examples", () => {
+  it("form chips come from the stored example plans", async () => {
+    const { FORM_EXAMPLES, EXAMPLE_LIST } = await import("../src/lib/examples");
+    expect(FORM_EXAMPLES.map((x) => x.label)).toEqual(EXAMPLE_LIST.map((x) => x.label));
+    expect(FORM_EXAMPLES[0]).toMatchObject({ eventType: "birthday", guests: "40", budget: "50000" });
+  });
+  it("validation messages quote the shared limits", async () => {
+    const { BUDGET_MAX, BUDGET_MIN, GUESTS_MAX } = await import("../src/lib/limits");
+    expect([BUDGET_MIN, BUDGET_MAX, GUESTS_MAX]).toEqual([500, 10_000_000, 5000]);
+  });
+});

@@ -1,3 +1,4 @@
+import { BUDGET_MAX, BUDGET_MIN, CURRENCIES, GUESTS_MAX, GUESTS_MIN } from "./limits";
 import type { BudgetLine, ChecklistItem, Issue, Plan, PlanInputPayload, PlanResult, ScheduleItem } from "./api";
 
 // A shared plan lives entirely in the URL hash: no backend, nothing stored. The trace is left out to keep links short.
@@ -106,9 +107,9 @@ function parseInput(i: unknown): PlanInputPayload | null {
   const eventType = text(i.eventType, 40);
   const eventTypeOther = optText(i.eventTypeOther, 60);
   const date = matching(i.date, DATE);
-  const budget = whole(i.budget, 500, 10_000_000);
-  const currency = pick(i.currency, ["INR", "USD", "EUR", "GBP"]);
-  const guests = whole(i.guests, 1, 5000);
+  const budget = whole(i.budget, BUDGET_MIN, BUDGET_MAX);
+  const currency = pick(i.currency, CURRENCIES);
+  const guests = whole(i.guests, GUESTS_MIN, GUESTS_MAX);
   const startTime = optMatching(i.startTime, TIME);
   const venueType = optText(i.venueType, 20);
   const notes = optText(i.notes, 500);

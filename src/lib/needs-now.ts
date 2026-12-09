@@ -1,5 +1,5 @@
 import type { ChecklistItem, Issue } from "./api";
-import { localDate } from "./form";
+import { localDate } from "./dates";
 
 export interface NeedItem {
   title: string;

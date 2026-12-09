@@ -1,4 +1,9 @@
 import type { PlanInputPayload } from "./api";
+import { localDate } from "./dates";
+import type { FORM_EXAMPLES } from "./examples";
+import { BUDGET_MAX, BUDGET_MIN, GUESTS_MAX, GUESTS_MIN, grouped } from "./limits";
+
+export { localDate };
 
 export const EVENT_TYPES = [
   { value: "college_fest", label: "College fest" },
@@ -9,14 +14,7 @@ export const EVENT_TYPES = [
   { value: "other", label: "Other" },
 ];
 
-export const EXAMPLES = [
-  { label: "Birthday for 40", eventType: "birthday", guests: "40", budget: "50000", notes: "Evening party with cake and music." },
-  { label: "Product launch", eventType: "corporate", guests: "120", budget: "300000", notes: "Product launch with a demo stage and press seating." },
-  { label: "Wedding sangeet", eventType: "wedding", guests: "150", budget: "600000", notes: "Sangeet night: live music, dance floor, dinner." },
-  { label: "College fest for 300", eventType: "college_fest", guests: "300", budget: "80000", notes: "" },
-];
-
-export type Example = (typeof EXAMPLES)[number];
+export type Example = (typeof FORM_EXAMPLES)[number];
 
 /** Everything the form holds, as the strings the inputs show. */
 export interface FormValues {
@@ -34,13 +32,6 @@ export interface FormValues {
 }
 
 export type FormErrors = Partial<Record<"date" | "budget" | "guests" | "eventTypeOther", string>>;
-
-export function localDate(offsetDays = 0): string {
-  const d = new Date();
-  d.setDate(d.getDate() + offsetDays);
-  const p = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
-}
 
 export const initialValues = (): FormValues => ({
   eventType: "birthday",
@@ -66,8 +57,8 @@ export function validate(v: FormValues, today = localDate()): FormErrors {
   const guests = Number(v.guests);
   if (!v.date) errors.date = "Pick a date.";
   else if (v.date < today) errors.date = "The date cannot be in the past.";
-  if (!Number.isInteger(budget) || budget < 500 || budget > 10_000_000) errors.budget = "Enter a whole number from 500 to 10,000,000.";
-  if (!Number.isInteger(guests) || guests < 1 || guests > 5000) errors.guests = "Guests must be a whole number from 1 to 5000.";
+  if (!Number.isInteger(budget) || budget < BUDGET_MIN || budget > BUDGET_MAX) errors.budget = `Enter a whole number from ${grouped(BUDGET_MIN)} to ${grouped(BUDGET_MAX)}.`;
+  if (!Number.isInteger(guests) || guests < GUESTS_MIN || guests > GUESTS_MAX) errors.guests = `Guests must be a whole number from ${GUESTS_MIN} to ${GUESTS_MAX}.`;
   if (v.eventType === "other" && !v.eventTypeOther.trim()) errors.eventTypeOther = "Name the event type.";
   return errors;
 }

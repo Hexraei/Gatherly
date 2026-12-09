@@ -1,6 +1,6 @@
 import type { ChecklistItem, Plan, PlanInputPayload } from "./api";
+import { CURRENCY_SYMBOLS } from "./limits";
 
-const CURRENCY_SYMBOLS: Record<string, string> = { INR: "\u20B9", USD: "$", EUR: "\u20AC", GBP: "\u00A3" };
 
 export function currencySymbol(code: string): string {
   return CURRENCY_SYMBOLS[code] ?? code + " ";
