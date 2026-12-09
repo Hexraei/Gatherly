@@ -1,0 +1,62 @@
+/* Design tokens. Components read these variables; no raw colours elsewhere. */
+:root {
+  color-scheme: light;
+  --bg: #faf8f4;
+  --surface: #ffffff;
+  --surface-2: #f3efe8;
+  --border: #e7e2d9;
+  --border-strong: #d6cfc3;
+  --text: #1c1917;
+  --muted: #6b655c;
+  --faint: #736c61; /* darker than the brief's #9a9387, which is 2.9:1 on the page background */
+  --accent: #c2410c;
+  --accent-hover: #a8370a;
+  --accent-soft: #fbebe2;
+  --accent-ink: #a8370a; /* accent as text on accent-soft (4.46:1 for --accent) */
+  --on-accent: #ffffff;
+  --pass: #2f7d4f;
+  --pass-soft: #e6f2ea;
+  --pass-ink: #276a43;
+  --warn: #b7791f;
+  --warn-soft: #faf0da;
+  --warn-ink: #8a5a0f;
+  --fail: #b3261e;
+  --fail-soft: #f9e4e2;
+  --fail-ink: #b3261e;
+  --mastermind: #c2410c;
+  --workhorse: #0d9488;
+  --advocate: #b7791f;
+  --popover-shadow: 0 8px 24px rgba(28, 25, 23, 0.1);
+
+  --font-display: "Bricolage Grotesque Variable", "Iowan Old Style", Georgia, serif;
+  --font-ui: "Geist Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "Geist Mono Variable", ui-monospace, Menlo, Consolas, monospace;
+
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px; --s8: 64px;
+  --r-ctl: 6px;
+  --r-card: 10px;
+  --content: 1120px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #151412; --surface: #1d1b19; --surface-2: #25221f; --border: #2e2b27; --border-strong: #3d3933;
+    --text: #f2eee7; --muted: #a8a196; --faint: #8f887c;
+    --accent: #f26b38; --accent-hover: #ff8250; --accent-soft: #3a2217; --accent-ink: #ff8f63; --on-accent: #151412;
+    --pass: #5fbf86; --pass-soft: #1b2a21; --pass-ink: #5fbf86;
+    --warn: #e0a93e; --warn-soft: #2d2415; --warn-ink: #e0a93e;
+    --fail: #f0786f; --fail-soft: #321b19; --fail-ink: #f0786f;
+    --popover-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #151412; --surface: #1d1b19; --surface-2: #25221f; --border: #2e2b27; --border-strong: #3d3933;
+  --text: #f2eee7; --muted: #a8a196; --faint: #8f887c;
+  --accent: #f26b38; --accent-hover: #ff8250; --accent-soft: #3a2217; --accent-ink: #ff8f63; --on-accent: #151412;
+  --pass: #5fbf86; --pass-soft: #1b2a21; --pass-ink: #5fbf86;
+  --warn: #e0a93e; --warn-soft: #2d2415; --warn-ink: #e0a93e;
+  --fail: #f0786f; --fail-soft: #321b19; --fail-ink: #f0786f;
+  --popover-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
