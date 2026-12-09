@@ -1,5 +1,6 @@
 import { AlertOctagon, AlertTriangle, ClipboardList, Hammer, Info, Scale, Undo2, type LucideIcon } from "lucide-react";
 import type { Issue, TraceEvent } from "../lib/api";
+import LoopSummary from "./LoopSummary";
 
 type AgentKey = "mastermind" | "workhorse" | "devils_advocate";
 
@@ -120,6 +121,8 @@ export default function AgentTrace({ events, running }: { events: TraceEvent[]; 
           );
         })}
       </ul>
+
+      <LoopSummary events={events} running={running} />
 
       {/* One short announcement per event instead of re-reading the whole log. */}
       <p className="sr-only" role="status" aria-live="polite">

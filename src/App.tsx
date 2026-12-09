@@ -113,7 +113,7 @@ export default function App() {
             <section className="panel" aria-labelledby="trace-heading" aria-busy="true">
               <div className="panel-head">
                 <h2 id="trace-heading">The agents at work</h2>
-                <p className="live-dot">Live</p>
+                <p className="live-dot">Live <Elapsed /></p>
               </div>
               <AgentTrace events={events} running />
               {events.length === 0 && <div className="skeleton" aria-hidden="true">
@@ -165,6 +165,15 @@ export default function App() {
       </footer>
     </>
   );
+}
+
+function Elapsed() {
+  const [s, setS] = useState(0);
+  useEffect(() => {
+    const t = window.setInterval(() => setS((n) => n + 1), 1000);
+    return () => window.clearInterval(t);
+  }, []);
+  return <span className="elapsed">{Math.floor(s / 60)}:{String(s % 60).padStart(2, "0")}</span>;
 }
 
 function Intro() {

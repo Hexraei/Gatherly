@@ -3,6 +3,7 @@ import { CalendarPlus, Check, Clipboard, FileText, TriangleAlert } from "lucide-
 import type { Plan, PlanInputPayload, PlanResult } from "../lib/api";
 import { download, toICS, toText } from "../lib/export";
 import BudgetChart from "./BudgetChart";
+import LoopSummary from "./LoopSummary";
 
 const PHASES = [
   { key: "before", label: "Before the event" },
@@ -125,6 +126,7 @@ export default function PlanView({ result, input }: { result: PlanResult; input:
           Your {type} plan
         </h2>
         <p className="summary-text">{plan.summary}</p>
+        <LoopSummary events={result.trace} running={false} />
         {risks.length > 0 && (
           <p className="summary-risk">
             {risks.length} open risk{risks.length === 1 ? "" : "s"} the agents could not fully resolve. See the Risks tab.
