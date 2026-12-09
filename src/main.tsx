@@ -12,6 +12,8 @@ import "./styles/form.css";
 import "./styles/log.css";
 import "./styles/overview.css";
 import "./styles/timeline.css";
+import "./styles/budget.css";
+import "./styles/lists.css";
 import "./styles/print.css";
 
 createRoot(document.getElementById("root")!).render(

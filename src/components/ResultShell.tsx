@@ -80,7 +80,7 @@ export default function ResultShell({
         />
       </section>
     ),
-    checklist: <Checklist items={plan.checklist} editing={editing} onChange={(checklist) => onPlanChange({ ...plan, checklist })} />,
+    checklist: <Checklist items={plan.checklist} onChange={(checklist) => onPlanChange({ ...plan, checklist })} />,
     runsheet: <RunSheet plan={plan} input={input} />,
     risks: <RiskPanel risks={risks} />,
     trace: (

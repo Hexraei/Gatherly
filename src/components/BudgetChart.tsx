@@ -1,10 +1,9 @@
 import type { BudgetLine } from "../lib/api";
-import { currencySymbol, formatMoney } from "../lib/export";
+import { formatMoney } from "../lib/export";
 
-// Distinct, non-indigo, readable next to each other and against white.
-const COLORS = ["#24523b", "#c28a2c", "#a8453d", "#3f8a8a", "#7f8f3a", "#b9774f", "#4f6d85", "#8a8272"];
-
-const R = 15.915; // circumference of 100 so dash lengths are percentages
+// Six warm, distinct steps. More than six lines repeat the sequence; the table below always carries the exact numbers.
+const STEPS = ["#c2410c", "#d97706", "#65a30d", "#0d9488", "#0369a1", "#78716c"];
+const tone = (ratio: number) => (ratio > 1 ? "fail" : ratio > 0.9 ? "warn" : "ok");
 
 export default function BudgetChart({
   lines,
@@ -21,84 +20,77 @@ export default function BudgetChart({
   editing?: boolean;
   onAmount?: (index: number, amount: number) => void;
 }) {
-  const total = lines.reduce((a, l) => a + l.amount, 0);
-  const perGuest = guests > 0 ? Math.round(budget / guests) : 0;
-  const drift = total - budget;
-  const balanced = drift === 0;
-  let offset = 0;
   if (lines.length === 0) return <p className="muted">No budget lines came back. Try planning again.</p>;
+  const total = lines.reduce((a, l) => a + l.amount, 0);
+  const drift = total - budget;
+  const perGuest = guests > 0 ? Math.round(budget / guests) : 0;
+  const money = (n: number) => formatMoney(n, currency);
+  const status = drift === 0 ? { cls: "pass", text: "On budget" } : drift > 0 ? { cls: "fail", text: `${money(drift)} over` } : { cls: "warn", text: `${money(-drift)} under` };
 
   return (
     <div className="budget">
-      <div className="donut-wrap">
-        <svg viewBox="0 0 42 42" className="donut" aria-hidden="true" focusable="false">
-          <circle cx="21" cy="21" r={R} fill="none" stroke="var(--line)" strokeWidth="5" />
-          {lines.map((l, i) => {
-            const pct = total > 0 ? (l.amount / total) * 100 : 0;
-            const el = (
-              <circle
-                key={i}
-                cx="21"
-                cy="21"
-                r={R}
-                fill="none"
-                stroke={COLORS[i % COLORS.length]}
-                strokeWidth="5"
-                strokeDasharray={`${Math.max(pct - 0.4, 0)} ${100 - Math.max(pct - 0.4, 0)}`}
-                strokeDashoffset={25 - offset}
-              />
-            );
-            offset += pct;
-            return el;
-          })}
-        </svg>
-        <div className="donut-center">
-          <span className="donut-total">{formatMoney(budget, currency)}</span>
-          <span className="donut-sub">
-            {currencySymbol(currency)}
-            {perGuest.toLocaleString("en-IN")} per guest
-          </span>
-        </div>
+      <div className="stackbar" aria-hidden="true">
+        {lines.map((l, i) =>
+          l.amount > 0 ? <span key={i} style={{ width: `${(l.amount / (total || 1)) * 100}%`, background: STEPS[i % STEPS.length] }} /> : null,
+        )}
       </div>
 
-      <ul className="budget-list">
-        {lines.map((l, i) => {
-          const pct = total > 0 ? (l.amount / total) * 100 : 0;
-          return (
-            <li key={i}>
-              <span className="swatch" style={{ background: COLORS[i % COLORS.length] }} aria-hidden="true" />
-              <span className="budget-cat">
-                {l.category}
-                {l.notes && <span className="budget-note">{l.notes}</span>}
-              </span>
-              {editing && onAmount ? (
-                <input
-                  className="amt-input"
-                  type="number"
-                  inputMode="numeric"
-                  min={0}
-                  step={1}
-                  aria-label={`${l.category} amount`}
-                  value={l.amount}
-                  onChange={(e) => onAmount(i, e.target.valueAsNumber)}
-                />
-              ) : (
-                <span className="budget-amt">{formatMoney(l.amount, currency)}</span>
-              )}
-              <span className="budget-pct">{pct.toFixed(0)}%</span>
-              <span className="bar" aria-hidden="true">
-                <span className="bar-fill" style={{ width: `${Math.min(100, pct)}%`, background: COLORS[i % COLORS.length] }} />
-              </span>
-            </li>
-          );
-        })}
-      </ul>
+      <table className="btable">
+        <caption className="sr-only">Budget by category</caption>
+        <thead>
+          <tr>
+            <th scope="col">Category</th>
+            <th scope="col" className="bcol-bar"><span className="sr-only">Share of budget</span></th>
+            <th scope="col" className="num-col">Planned</th>
+            <th scope="col" className="num-col bcol-pct">Share</th>
+          </tr>
+        </thead>
+        <tbody>
+          {lines.map((l, i) => {
+            const ratio = budget > 0 ? l.amount / budget : 0;
+            return (
+              <tr key={i}>
+                <th scope="row">
+                  <span className="swatch" style={{ background: STEPS[i % STEPS.length] }} aria-hidden="true" />
+                  <span className="bname">
+                    {l.category}
+                    {l.notes && <span className="bnote">{l.notes}</span>}
+                  </span>
+                </th>
+                <td className="bcol-bar">
+                  <span className={`track`} aria-hidden="true"><span className={`fill is-${tone(ratio)}`} style={{ width: `${Math.min(100, ratio * 100)}%` }} /></span>
+                </td>
+                <td className="num-col">
+                  {editing && onAmount ? (
+                    <input className="amt-input mono" type="number" inputMode="numeric" min={0} step={1} aria-label={`${l.category} amount`} value={l.amount} onChange={(e) => onAmount(i, e.target.valueAsNumber)} />
+                  ) : (
+                    <span className="mono">{money(l.amount)}</span>
+                  )}
+                </td>
+                <td className="num-col bcol-pct mono muted">{total > 0 ? Math.round((l.amount / total) * 100) : 0}%</td>
+              </tr>
+            );
+          })}
+        </tbody>
+        <tfoot>
+          <tr>
+            <th scope="row">Total</th>
+            <td className="bcol-bar">
+              <span className="track" aria-hidden="true"><span className={`fill is-${tone(budget > 0 ? total / budget : 0)}`} style={{ width: `${Math.min(100, budget > 0 ? (total / budget) * 100 : 0)}%` }} /></span>
+            </td>
+            <td className="num-col mono">{money(total)}</td>
+            <td className="num-col bcol-pct mono muted">100%</td>
+          </tr>
+        </tfoot>
+      </table>
 
-      <p className={`budget-check${balanced ? "" : " is-off"}`} role={balanced ? undefined : "status"}>
-        {balanced
-          ? `Lines add up to exactly ${formatMoney(budget, currency)}.`
-          : `Lines add up to ${formatMoney(total, currency)}: ${formatMoney(Math.abs(drift), currency)} ${drift > 0 ? "over" : "under"} your ${formatMoney(budget, currency)} budget.`}
-      </p>
+      <div className="sumline" role="status">
+        <p className="mono">
+          Total <strong>{money(total)}</strong> of {money(budget)}
+        </p>
+        <span className={`pill ${status.cls}`}>{status.text}</span>
+        <p className="muted small sum-pg">{money(perGuest)} per guest</p>
+      </div>
     </div>
   );
 }

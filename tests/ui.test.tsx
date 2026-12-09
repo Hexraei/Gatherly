@@ -18,14 +18,15 @@ const lines = [
 describe("BudgetChart", () => {
   it("confirms lines that sum to the budget and shows per-guest cost", () => {
     render(<BudgetChart lines={lines} budget={10000} guests={20} currency="INR" />);
-    expect(screen.getByText(/add up to exactly/i)).toBeTruthy();
+    expect(screen.getByText("On budget")).toBeTruthy();
     expect(screen.getByText(/500 per guest/)).toBeTruthy();
-    expect(screen.getByText("60%")).toBeTruthy();
+    expect(screen.getAllByText("60%").length).toBeGreaterThan(0);
+    expect(screen.getByRole("table")).toBeTruthy();
   });
 
   it("warns when lines do not match the budget", () => {
     render(<BudgetChart lines={lines} budget={9000} guests={20} currency="INR" />);
-    expect(screen.getByText(/over your/i)).toBeTruthy();
+    expect(screen.getByText(/over$/)).toBeTruthy();
   });
 });
 
@@ -113,6 +114,7 @@ describe("editing and re-check", () => {
     const drifted = { ...plan, budget: [{ category: "Venue", amount: 800 }, { category: "Food", amount: 400 }] };
     render(<ResultShell result={{ ...result, plan: drifted }} input={input} original={plan} events={[]} view="budget" onView={() => {}} onPlanChange={() => {}} onNew={() => {}} />);
     expect(screen.getByRole("status").textContent).toMatch(/200.*over/);
+    expect(screen.getByRole("status").textContent).toMatch(/Total.*1,200.*of.*1,000/);
   });
 
   it("posts the edited plan to /api/review and shows the verdict", async () => {
@@ -175,5 +177,47 @@ describe("run sheet and timeline", () => {
     const { default: Timeline } = await import("../src/components/Timeline");
     render(<Timeline schedule={plan.schedule} date={input.date} />);
     expect(screen.getAllByText("Overlaps another slot").length).toBe(2);
+  });
+});
+
+describe("checklist and risks", () => {
+  const items = [
+    { task: "Book venue", phase: "before" as const, due: "2030-01-01", priority: "high" as const, category: "v" },
+    { task: "Send thanks", phase: "after" as const, due: "2030-01-09", priority: "low" as const, category: "v" },
+  ];
+
+  it("ticks a task, reports progress and removes a task", async () => {
+    const { default: Checklist } = await import("../src/components/Checklist");
+    const onChange = vi.fn();
+    render(<Checklist items={items} onChange={onChange} />);
+    fireEvent.click(screen.getByLabelText(/Book venue/, { selector: "input" }));
+    expect(onChange.mock.calls[0][0][0].done).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Remove Send thanks" }));
+    expect(onChange.mock.calls[1][0].map((c: { task: string }) => c.task)).toEqual(["Book venue"]);
+    expect(screen.getAllByText(/0 of 1/).length).toBe(2);
+  });
+
+  it("collapses a phase from its header", async () => {
+    const { default: Checklist } = await import("../src/components/Checklist");
+    render(<Checklist items={items} onChange={() => {}} />);
+    const toggle = screen.getByRole("button", { name: /Before the event/ });
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByText("Book venue")).toBeNull();
+  });
+
+  it("maps severity to plain High, Medium and Low pills", async () => {
+    const { default: RiskPanel } = await import("../src/components/RiskPanel");
+    const mk = (severity: "critical" | "major" | "minor") => ({ severity, area: "budget", evidence: `e-${severity}`, suggestedFix: "f" });
+    render(<RiskPanel risks={[mk("critical"), mk("major"), mk("minor")]} />);
+    expect(["High", "Medium", "Low"].every((t) => screen.getByText(t))).toBe(true);
+    expect(screen.getAllByText("Raised by Devil's Advocate").length).toBe(3);
+  });
+
+  it("says plainly when nothing is open", async () => {
+    const { default: RiskPanel } = await import("../src/components/RiskPanel");
+    render(<RiskPanel risks={[]} />);
+    expect(screen.getByText(/Nothing left open/)).toBeTruthy();
   });
 });

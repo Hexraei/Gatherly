@@ -1,38 +1,20 @@
-import { ShieldAlert } from "lucide-react";
+import { ShieldCheck } from "lucide-react";
 import type { Issue } from "../lib/api";
+import RiskCard from "./RiskCard";
 
 export default function RiskPanel({ risks }: { risks: Issue[] }) {
   if (risks.length === 0) {
     return (
-      <section className="panel" aria-labelledby="view-heading">
-        <h2 className="h3">
-          <ShieldAlert size={20} aria-hidden="true" /> Still open
-        </h2>
-        <p>Nothing left open. The Devil&apos;s Advocate had no unresolved issues when the plan was finalised.</p>
+      <section className="card stack" aria-labelledby="view-heading">
+        <p className="empty-line"><ShieldCheck size={16} strokeWidth={1.5} aria-hidden="true" /> Nothing left open. The Devil&apos;s Advocate had no unresolved issues when the plan was finalised.</p>
       </section>
     );
   }
   return (
-    <section className="panel risk-panel" aria-labelledby="view-heading">
-      <h2 className="h3">
-        <ShieldAlert size={20} aria-hidden="true" /> Still open
-      </h2>
-      <p className="muted">
-        The Devil&apos;s Advocate could not fully resolve these. Check them yourself before the day.
-      </p>
-      <ul className="flag-list">
-        {risks.map((r, i) => (
-          <li key={i} className={`flag flag-${r.severity}`}>
-            <p className="flag-head">
-              <strong>{r.severity[0].toUpperCase() + r.severity.slice(1)}</strong>
-              <span className="flag-area">{r.area}</span>
-            </p>
-            <p className="flag-evidence">{r.evidence}</p>
-            <p className="flag-fix">
-              <span>Suggested fix</span> {r.suggestedFix}
-            </p>
-          </li>
-        ))}
+    <section className="stack" aria-labelledby="view-heading">
+      <p className="muted prose">The Devil&apos;s Advocate could not fully resolve these. Check them yourself before the day.</p>
+      <ul className="risk-list">
+        {risks.map((r, i) => <RiskCard key={i} risk={r} />)}
       </ul>
     </section>
   );
