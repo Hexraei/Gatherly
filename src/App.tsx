@@ -1,94 +1,165 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ClipboardList, Hammer, Scale } from "lucide-react";
 import { streamPlan, type PlanInputPayload, type PlanResult, type TraceEvent } from "./lib/api";
 import PlannerForm from "./components/PlannerForm";
 import AgentTrace from "./components/AgentTrace";
 import PlanView from "./components/PlanView";
-import RiskPanel from "./components/RiskPanel";
 
 type Status = "idle" | "running" | "done" | "error";
+
+const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 export default function App() {
   const [status, setStatus] = useState<Status>("idle");
   const [events, setEvents] = useState<TraceEvent[]>([]);
   const [result, setResult] = useState<PlanResult | null>(null);
   const [input, setInput] = useState<PlanInputPayload | null>(null);
-  const [error, setError] = useState<string>("");
-  const liveRef = useRef<HTMLDivElement>(null);
+  const [error, setError] = useState("");
+  const queue = useRef<TraceEvent[]>([]);
+  const pending = useRef<PlanResult | null>(null);
+  const timer = useRef<number>();
+  const resultRef = useRef<HTMLDivElement>(null);
 
-  const run = useCallback(async (payload: PlanInputPayload) => {
-    setStatus("running");
-    setEvents([]);
-    setResult(null);
-    setError("");
-    setInput(payload);
-    try {
-      const res = await streamPlan(payload, (e) => {
-        setEvents((prev) => [...prev, e]);
-      });
-      setResult(res);
+  // The server can flush the whole stream at once. Release events one at a time
+  // so the agents' back-and-forth is readable, and show the plan only when the trace has played out.
+  const drain = useCallback(() => {
+    const next = queue.current.shift();
+    if (next) setEvents((prev) => [...prev, next]);
+    if (queue.current.length === 0 && pending.current) {
+      setResult(pending.current);
+      pending.current = null;
       setStatus("done");
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong.");
-      setStatus("error");
+      window.clearInterval(timer.current);
+      timer.current = undefined;
     }
   }, []);
 
+  const startTimer = useCallback(() => {
+    if (timer.current === undefined) {
+      timer.current = window.setInterval(drain, queue.current.length > 12 ? 160 : 420);
+    }
+  }, [drain]);
+
+  useEffect(() => () => window.clearInterval(timer.current), []);
+
+  useEffect(() => {
+    if (status === "done") resultRef.current?.querySelector<HTMLElement>("#summary-heading")?.focus();
+  }, [status]);
+
+  const run = useCallback(
+    async (payload: PlanInputPayload) => {
+      window.clearInterval(timer.current);
+      timer.current = undefined;
+      queue.current = [];
+      pending.current = null;
+      setStatus("running");
+      setEvents([]);
+      setResult(null);
+      setError("");
+      setInput(payload);
+      const instant = reducedMotion();
+      try {
+        const res = await streamPlan(payload, (e) => {
+          if (instant) setEvents((prev) => [...prev, e]);
+          else {
+            queue.current.push(e);
+            startTimer();
+          }
+        });
+        if (instant || queue.current.length === 0) {
+          setResult(res);
+          setStatus("done");
+        } else pending.current = res;
+      } catch (err) {
+        window.clearInterval(timer.current);
+        timer.current = undefined;
+        queue.current = [];
+        setError(err instanceof Error ? err.message : "Something went wrong.");
+        setStatus("error");
+      }
+    },
+    [startTimer],
+  );
+
   return (
-    <div className="page">
-      <header className="site-header">
-        <div className="brand">
-          <span className="brand-mark" aria-hidden="true">G3</span>
-          <div>
-            <h1>Gatherly</h1>
-            <p className="tagline">Three AI agents plan your event. One plans, one builds, one attacks the plan until it holds.</p>
-          </div>
+    <>
+      <a className="skip" href="#workroom">
+        Skip to results
+      </a>
+      <header className="masthead">
+        <div className="wrap masthead-in">
+          <p className="wordmark">Gatherly</p>
+          <p className="masthead-note">An event plan that has already been argued with.</p>
         </div>
       </header>
 
-      <main>
-        <section className="card" aria-labelledby="form-heading">
-          <h2 id="form-heading">Tell us about your event</h2>
+      <div className="wrap layout">
+        <aside className="side" aria-labelledby="form-heading">
+          <h1 id="form-heading">Plan an event</h1>
+          <p className="muted">Three agents draft it, attack it and fix it before you see it.</p>
           <PlannerForm disabled={status === "running"} onSubmit={run} />
-        </section>
+        </aside>
 
-        {status !== "idle" && (
-          <section className="card" aria-labelledby="trace-heading">
-            <h2 id="trace-heading">Agent trace</h2>
-            <div ref={liveRef} aria-live="polite" aria-busy={status === "running"}>
+        <main id="workroom" className="work" tabIndex={-1}>
+          {status === "idle" && <Intro />}
+
+          {status !== "idle" && (
+            <section className="panel" aria-labelledby="trace-heading" aria-busy={status === "running"}>
+              <div className="panel-head">
+                <h2 id="trace-heading">The agents at work</h2>
+                {status === "running" && <p className="live-dot">Live</p>}
+              </div>
               <AgentTrace events={events} running={status === "running"} />
-            </div>
-          </section>
-        )}
+            </section>
+          )}
 
-        {status === "error" && (
-          <section className="card error-card" role="alert">
-            <h2>Something went wrong</h2>
-            <p>{error}</p>
-            {input && (
-              <button className="btn" onClick={() => run(input)}>Try again</button>
-            )}
-          </section>
-        )}
+          {status === "error" && (
+            <section className="panel error-panel" role="alert">
+              <h2>The plan did not finish</h2>
+              <p>{error}</p>
+              {input && (
+                <button className="btn" onClick={() => run(input)}>
+                  Try again
+                </button>
+              )}
+            </section>
+          )}
 
-        {result && input && (
-          <>
-            {result.source === "offline_fallback" && (
-              <section className="card notice-card" role="status">
-                <p>The AI model was unavailable, so this plan was built by the deterministic offline planner. Review the details before booking vendors.</p>
-              </section>
-            )}
-            {result.risks.length > 0 && <RiskPanel risks={result.risks} />}
-            <PlanView plan={result.plan} input={input} risks={result.risks} rounds={result.rounds} />
-          </>
-        )}
-      </main>
+          <div ref={resultRef}>{result && input && <PlanView result={result} input={input} />}</div>
+        </main>
+      </div>
 
-      <footer className="site-footer">
-        <p>
-          Built for PromptWars x Syntax Squad. Mastermind splits the work, Workhorse drafts,
-          Devil&apos;s Advocate catches overspend, clashes and forgotten items.
-        </p>
+      <footer className="wrap foot">
+        <p>Plans are suggestions generated by AI. Confirm prices, permits and bookings yourself.</p>
       </footer>
-    </div>
+    </>
+  );
+}
+
+function Intro() {
+  const roles = [
+    { Icon: ClipboardList, name: "Mastermind", text: "Splits your event into steps and names the risks specific to it." },
+    { Icon: Hammer, name: "Workhorse", text: "Drafts the schedule, the budget split and the checklist for each step." },
+    { Icon: Scale, name: "Devil's Advocate", text: "Checks for overspend, clashing times and forgotten items, then sends the work back." },
+  ];
+  return (
+    <section className="intro" aria-labelledby="intro-heading">
+      <h2 id="intro-heading">How a plan gets made</h2>
+      <ol className="intro-list">
+        {roles.map(({ Icon, name, text }) => (
+          <li key={name}>
+            <Icon size={22} aria-hidden="true" />
+            <div>
+              <h3>{name}</h3>
+              <p>{text}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+      <p className="muted">
+        Fill in the form and press Plan my event. Turn on demo mode to see the Devil&apos;s Advocate catch deliberate
+        mistakes.
+      </p>
+    </section>
   );
 }

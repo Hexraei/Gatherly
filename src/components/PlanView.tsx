@@ -1,6 +1,26 @@
 import { useMemo, useState } from "react";
-import type { Issue, Plan, PlanInputPayload } from "../lib/api";
-import { currencySymbol, download, formatMoney, toICS, toText } from "../lib/export";
+import { CalendarPlus, Check, Clipboard, FileText, TriangleAlert } from "lucide-react";
+import type { Plan, PlanInputPayload, PlanResult } from "../lib/api";
+import { download, toICS, toText } from "../lib/export";
+import BudgetChart from "./BudgetChart";
+import RiskPanel from "./RiskPanel";
+
+const PHASES = [
+  { key: "before", label: "Before the event" },
+  { key: "day_of", label: "On the day" },
+  { key: "after", label: "After the event" },
+] as const;
+
+function minutes(hhmm: string): number {
+  const [h, m] = hhmm.split(":").map(Number);
+  return h * 60 + m;
+}
+
+function duration(start: string, end: string): string {
+  const d = minutes(end) - minutes(start);
+  if (d <= 0) return "";
+  return d >= 60 ? `${Math.floor(d / 60)} h${d % 60 ? ` ${d % 60} min` : ""}` : `${d} min`;
+}
 
 function hashPlan(plan: Plan): string {
   const s = JSON.stringify([plan.schedule, plan.checklist]);
@@ -9,42 +29,72 @@ function hashPlan(plan: Plan): string {
   return h.toString(36);
 }
 
-export default function PlanView({
-  plan,
-  input,
-  risks,
-  rounds,
-}: {
-  plan: Plan;
-  input: PlanInputPayload;
-  risks: Issue[];
-  rounds: number;
-}) {
-  const planKey = useMemo(() => "gatherly-checklist-" + hashPlan(plan), [plan]);
-  const [ticks, setTicks] = useState<Record<string, boolean>>(() => {
+function Checklist({ plan }: { plan: Plan }) {
+  const key = useMemo(() => "gatherly-checklist-" + hashPlan(plan), [plan]);
+  const [ticks, setTicks] = useState<Record<number, boolean>>(() => {
     try {
-      return JSON.parse(localStorage.getItem(planKey) ?? "{}");
+      return JSON.parse(localStorage.getItem(key) ?? "{}");
     } catch {
       return {};
     }
   });
-  const [copied, setCopied] = useState(false);
+  const done = plan.checklist.filter((_, i) => ticks[i]).length;
 
-  const total = plan.budget.reduce((a, l) => a + l.amount, 0);
-  const perGuest = input.guests > 0 ? Math.round(total / input.guests) : 0;
-  const type = input.eventType === "other" && input.eventTypeOther ? input.eventTypeOther : input.eventType.replace("_", " ");
-
-  function toggle(idx: number) {
+  function toggle(i: number) {
     setTicks((prev) => {
-      const next = { ...prev, [idx]: !prev[idx] };
+      const next = { ...prev, [i]: !prev[i] };
       try {
-        localStorage.setItem(planKey, JSON.stringify(next));
+        localStorage.setItem(key, JSON.stringify(next));
       } catch {
-        // storage full or blocked; ticking still works in memory
+        // storage blocked or full; ticking still works in memory
       }
       return next;
     });
   }
+
+  return (
+    <section className="panel" aria-labelledby="checklist-heading">
+      <div className="panel-head">
+        <h2 id="checklist-heading">Checklist</h2>
+        <p className="muted" aria-live="polite">
+          {done} of {plan.checklist.length} done
+        </p>
+      </div>
+      {PHASES.map(({ key: phase, label }) => {
+        const items = plan.checklist
+          .map((c, i) => ({ c, i }))
+          .filter(({ c }) => c.phase === phase)
+          .sort((a, b) => a.c.due.localeCompare(b.c.due));
+        if (!items.length) return null;
+        return (
+          <div key={phase} className="phase">
+            <h3>{label}</h3>
+            <ul className="checklist">
+              {items.map(({ c, i }) => (
+                <li key={i}>
+                  <label className={ticks[i] ? "is-done" : ""}>
+                    <input type="checkbox" checked={!!ticks[i]} onChange={() => toggle(i)} />
+                    <span className="check-task">{c.task}</span>
+                    <span className={`check-meta pri-${c.priority}`}>
+                      {c.priority} priority &middot; due {c.due}
+                    </span>
+                  </label>
+                </li>
+              ))}
+            </ul>
+          </div>
+        );
+      })}
+    </section>
+  );
+}
+
+export default function PlanView({ result, input }: { result: PlanResult; input: PlanInputPayload }) {
+  const { plan, risks } = result;
+  const [copied, setCopied] = useState(false);
+  const fallback = result.source === "offline_fallback";
+  const type =
+    input.eventType === "other" && input.eventTypeOther ? input.eventTypeOther : input.eventType.replace("_", " ");
 
   async function copyText() {
     try {
@@ -57,89 +107,71 @@ export default function PlanView({
   }
 
   return (
-    <>
-      <section className="card" aria-labelledby="summary-heading">
-        <h2 id="summary-heading">Your {type} plan</h2>
-        <p className="summary-text">{plan.summary}</p>
-        <p className="rounds-note">
-          Checked by the Devil&apos;s Advocate{rounds > 0 ? ` in ${rounds} fix round${rounds > 1 ? "s" : ""}` : ""}.
+    <div className="plan">
+      {fallback && (
+        <div className="notice" role="status">
+          <TriangleAlert size={20} aria-hidden="true" />
+          <p>
+            <strong>Offline fallback plan.</strong> The AI model was unavailable, so a rule-based planner built this. It
+            follows the same budget and timing checks but is more generic. Review details before booking anyone.
+          </p>
+        </div>
+      )}
+
+      <section className="panel summary" aria-labelledby="summary-heading">
+        <p className="eyebrow">
+          {fallback ? "Offline fallback" : "Agent-checked"} &middot; {input.date} &middot; {input.guests} guests
         </p>
-        <div className="export-row">
-          <button className="btn" onClick={copyText}>{copied ? "Copied" : "Copy as text"}</button>
-          <button className="btn" onClick={() => download("event-plan.ics", toICS(plan, input), "text/calendar")}>
-            Download calendar (.ics)
+        <h2 id="summary-heading" tabIndex={-1}>
+          Your {type} plan
+        </h2>
+        <p className="summary-text">{plan.summary}</p>
+        <div className="actions">
+          <button className="btn primary" onClick={() => download("event-plan.ics", toICS(plan, input), "text/calendar")}>
+            <CalendarPlus size={16} aria-hidden="true" /> Add to calendar (.ics)
           </button>
-          <button className="btn" onClick={() => download("event-plan.json", JSON.stringify({ plan, risks, input }, null, 2), "application/json")}>
-            Download JSON
+          <button className="btn" onClick={copyText}>
+            {copied ? <Check size={16} aria-hidden="true" /> : <Clipboard size={16} aria-hidden="true" />}
+            {copied ? "Copied" : "Copy as text"}
           </button>
-          <button className="btn" onClick={() => window.print()}>Print</button>
+          <button
+            className="btn"
+            onClick={() => download("event-plan.txt", toText(plan, input, risks), "text/plain")}
+          >
+            <FileText size={16} aria-hidden="true" /> Download .txt
+          </button>
         </div>
       </section>
 
-      <div className="plan-grid">
-        <section className="card" aria-labelledby="schedule-heading">
+      {risks.length > 0 && <RiskPanel risks={risks} />}
+
+      <div className="plan-cols">
+        <section className="panel" aria-labelledby="budget-heading">
+          <h2 id="budget-heading">Budget</h2>
+          <BudgetChart lines={plan.budget} budget={input.budget} guests={input.guests} currency={input.currency} />
+        </section>
+
+        <section className="panel" aria-labelledby="schedule-heading">
           <h2 id="schedule-heading">Schedule</h2>
           <ol className="timeline">
             {plan.schedule.map((s, i) => (
-              <li key={i} className="timeline-item">
-                <div className="timeline-time">{s.start} - {s.end}</div>
-                <div className="timeline-body">
-                  <strong>{s.title}</strong>
-                  <span className="timeline-owner">{s.owner}</span>
-                  {s.notes && <span className="timeline-notes">{s.notes}</span>}
-                </div>
+              <li key={i}>
+                <p className="tl-time">
+                  <time>{s.start}</time>&ndash;<time>{s.end}</time>
+                  <span className="tl-dur">{duration(s.start, s.end)}</span>
+                </p>
+                <p className="tl-title">{s.title}</p>
+                <p className="tl-owner">
+                  {s.owner}
+                  {s.notes ? ` · ${s.notes}` : ""}
+                </p>
               </li>
             ))}
           </ol>
         </section>
-
-        <section className="card" aria-labelledby="budget-heading">
-          <h2 id="budget-heading">Budget split</h2>
-          <p className="budget-total">
-            Total {formatMoney(total, input.currency)} &middot; {currencySymbol(input.currency)}{perGuest.toLocaleString("en-IN")} per guest
-          </p>
-          <ul className="budget-list">
-            {plan.budget.map((l, i) => {
-              const pct = total > 0 ? (l.amount / total) * 100 : 0;
-              return (
-                <li key={i} className="budget-item">
-                  <div className="budget-head">
-                    <span>{l.category}</span>
-                    <span>{formatMoney(l.amount, input.currency)} ({pct.toFixed(0)}%)</span>
-                  </div>
-                  <div className="bar" role="img" aria-label={`${l.category}: ${pct.toFixed(0)} percent`}>
-                    <div className="bar-fill" style={{ width: `${Math.min(100, pct)}%` }} />
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
       </div>
 
-      <section className="card" aria-labelledby="checklist-heading">
-        <h2 id="checklist-heading">Checklist</h2>
-        {(["before", "day_of", "after"] as const).map((phase) => {
-          const items = plan.checklist.map((c, idx) => ({ c, idx })).filter(({ c }) => c.phase === phase);
-          if (!items.length) return null;
-          return (
-            <div key={phase} className="checklist-phase">
-              <h3>{phase === "before" ? "Before the event" : phase === "day_of" ? "On the day" : "After the event"}</h3>
-              <ul className="checklist">
-                {items.map(({ c, idx }) => (
-                  <li key={idx}>
-                    <label className={`check-item pri-${c.priority}`}>
-                      <input type="checkbox" checked={!!ticks[idx]} onChange={() => toggle(idx)} />
-                      <span className="check-task">{c.task}</span>
-                      <span className="check-meta">due {c.due} &middot; {c.priority}</span>
-                    </label>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          );
-        })}
-      </section>
-    </>
+      <Checklist plan={plan} />
+    </div>
   );
 }
