@@ -221,3 +221,58 @@ describe("checklist and risks", () => {
     expect(screen.getByText(/Nothing left open/)).toBeTruthy();
   });
 });
+
+describe("agent trace and fix loop", () => {
+  const input: PlanInputPayload = { eventType: "birthday", date: "2030-01-05", budget: 1000, currency: "INR", guests: 5 };
+  const iss = (severity: "critical" | "minor") => ({ severity, area: "budget", evidence: `ev-${severity}`, suggestedFix: "fix it" });
+  const events = [
+    { t: 1000, agent: "mastermind" as const, kind: "start", message: "Mastermind plans", round: 0 },
+    { t: 3000, agent: "workhorse" as const, kind: "draft", message: "Workhorse drafted", round: 0 },
+    { t: 6000, agent: "devils_advocate" as const, kind: "issues", message: "Round 1: 2 issues", round: 0, issues: [iss("critical"), iss("minor")] },
+    { t: 6100, agent: "workhorse" as const, kind: "rework", message: "Round 1: reworking", round: 1 },
+    { t: 8000, agent: "devils_advocate" as const, kind: "issues", message: "Round 2: none", round: 1, issues: [] },
+  ];
+
+  it("explains the loop: a return edge with the rework count, and a verdict that flips to Pass", async () => {
+    const { default: FixLoop } = await import("../src/components/FixLoop");
+    render(<FixLoop events={events} />);
+    expect(screen.getByText("×1")).toBeTruthy();
+    expect(screen.getByText(/sent the work back 1 time/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Expanded" }));
+    expect(screen.getByText("Needs work")).toBeTruthy();
+    expect(screen.getByText("Pass")).toBeTruthy();
+    expect(screen.getByText("Round 2")).toBeTruthy();
+  });
+
+  it("moves through the tree with the keyboard and shows the selected step", async () => {
+    const { default: TraceView } = await import("../src/components/TraceView");
+    render(<TraceView events={events} input={input} rounds={1} />);
+    const tree = screen.getByRole("tree");
+    const items = () => screen.getAllByRole("treeitem");
+    expect(items()[0].getAttribute("aria-level")).toBe("1");
+    fireEvent.keyDown(items()[0], { key: "ArrowDown" });
+    expect(items()[1].getAttribute("aria-selected")).toBe("true");
+    expect(screen.getAllByText("First draft and review").length).toBeGreaterThan(0);
+    // collapse the first round with ArrowLeft, which hides its agent spans
+    const before = items().length;
+    fireEvent.keyDown(items()[1], { key: "ArrowLeft" });
+    expect(items().length).toBeLessThan(before);
+    expect(tree).toBeTruthy();
+  });
+
+  it("switches to the timeline waterfall and back", async () => {
+    const { default: TraceView } = await import("../src/components/TraceView");
+    render(<TraceView events={events} input={input} rounds={1} />);
+    fireEvent.click(screen.getByRole("button", { name: "Timeline" }));
+    expect(screen.queryByRole("tree")).toBeNull();
+    expect(screen.getAllByText("Workhorse").length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole("button", { name: "Tree" }));
+    expect(screen.getByRole("tree")).toBeTruthy();
+  });
+
+  it("is honest when there is no trace", async () => {
+    const { default: TraceView } = await import("../src/components/TraceView");
+    render(<TraceView events={[]} input={input} rounds={0} />);
+    expect(screen.getByText(/No agent trace/)).toBeTruthy();
+  });
+});

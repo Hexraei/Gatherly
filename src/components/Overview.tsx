@@ -5,6 +5,7 @@ import { hoursText, keyDecisions, spanMinutes } from "../lib/decisions";
 import { download, formatMoney, toICS, toText } from "../lib/export";
 import { budgetDrift } from "../lib/plan-edit";
 import { reviewSummary } from "../lib/review";
+import FixLoop from "./FixLoop";
 
 function Stat({ label, value, delta, tone }: { label: string; value: string; delta: string; tone?: "pass" | "fail" }) {
   return (
@@ -54,6 +55,8 @@ export default function Overview({ result, input }: { result: PlanResult; input:
         <Stat label="Timeline span" value={hoursText(span.minutes)} delta={`${span.start} to ${span.end}`} />
         <Stat label="Risks open" value={String(open)} delta={risks.length === 0 ? "none raised" : `${risks.length} raised in review`} tone={open === 0 ? "pass" : "fail"} />
       </div>
+
+      <FixLoop events={result.trace} />
 
       <section className="card stack" aria-labelledby="view-heading">
         <p className="prose">{plan.summary}</p>

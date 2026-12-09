@@ -3,7 +3,6 @@ import { Bot, CalendarClock, ClipboardList, ListChecks, LayoutDashboard, Pencil,
 import type { Plan, PlanInputPayload, PlanResult, TraceEvent } from "../lib/api";
 import { setAmount } from "../lib/plan-edit";
 import { planTitle } from "./SavedPlans";
-import AgentTrace from "./AgentTrace";
 import BudgetChart from "./BudgetChart";
 import Checklist from "./Checklist";
 import Overview from "./Overview";
@@ -11,6 +10,7 @@ import Recheck from "./Recheck";
 import RunSheet from "./RunSheet";
 import RiskPanel from "./RiskPanel";
 import Timeline from "./Timeline";
+import TraceView from "./TraceView";
 
 export const VIEWS = [
   { id: "plan", label: "Plan", Icon: LayoutDashboard },
@@ -83,11 +83,7 @@ export default function ResultShell({
     checklist: <Checklist items={plan.checklist} onChange={(checklist) => onPlanChange({ ...plan, checklist })} />,
     runsheet: <RunSheet plan={plan} input={input} />,
     risks: <RiskPanel risks={risks} />,
-    trace: (
-      <section className="card" aria-labelledby="view-heading">
-        <AgentTrace events={events} running={false} />
-      </section>
-    ),
+    trace: <TraceView events={events} input={input} rounds={result.rounds} />,
   };
   const current = VIEWS.find((v) => v.id === view) ?? { label: "Run sheet" };
 

@@ -11,7 +11,7 @@
 
 /* Page and result layout */
 .page { padding-top: var(--s5); padding-bottom: var(--s8); }
-.result { display: grid; gap: var(--s4); align-items: start; }
+.result { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s4); align-items: start; }
 @media (min-width: 900px) { .result { grid-template-columns: 220px minmax(0, 1fr); gap: var(--s5); } }
 .sidenav { display: flex; gap: var(--s1); overflow-x: auto; padding-bottom: var(--s1); position: sticky; top: 56px; z-index: 10; background: var(--bg); margin: 0 calc(var(--s5) * -1); padding: var(--s2) var(--s5); border-bottom: 1px solid var(--border); }
 @media (min-width: 900px) { .sidenav { flex-direction: column; top: 72px; margin: 0; padding: 0; border: 0; overflow: visible; } }
