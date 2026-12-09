@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { CalendarPlus, Check, Clipboard, FileText, TriangleAlert } from "lucide-react";
 import type { Plan, PlanInputPayload, PlanResult } from "../lib/api";
 import { download, toICS, toText } from "../lib/export";
+import { reviewSummary } from "../lib/review";
 import BudgetChart from "./BudgetChart";
 import LoopSummary from "./LoopSummary";
 
@@ -60,6 +61,7 @@ function Checklist({ plan }: { plan: Plan }) {
           {done} of {plan.checklist.length} done
         </p>
       </div>
+      {plan.checklist.length === 0 && <p className="muted">No checklist items came back. Try planning again.</p>}
       {PHASES.map(({ key: phase, label }) => {
         const items = plan.checklist
           .map((c, i) => ({ c, i }))
@@ -126,6 +128,7 @@ export default function PlanView({ result, input }: { result: PlanResult; input:
           Your {type} plan
         </h2>
         <p className="summary-text">{plan.summary}</p>
+        {reviewSummary(result) && <p className="review-line">{reviewSummary(result)}</p>}
         <LoopSummary events={result.trace} running={false} />
         {risks.length > 0 && (
           <p className="summary-risk">
@@ -157,6 +160,7 @@ export default function PlanView({ result, input }: { result: PlanResult; input:
 
         <section className="panel" aria-labelledby="schedule-heading">
           <h2 id="schedule-heading">Schedule</h2>
+          {plan.schedule.length === 0 && <p className="muted">No schedule came back. Try planning again.</p>}
           <ol className="timeline">
             {plan.schedule.map((s, i) => (
               <li key={i}>

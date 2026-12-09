@@ -42,3 +42,25 @@ describe("toText", () => {
     expect(text).toContain("Weather risk");
   });
 });
+
+describe("toICS format", () => {
+  it("uses CRLF line endings and floating local times", () => {
+    const ics = toICS(plan, payload);
+    expect(ics).toContain("\r\n");
+    expect(ics.replace(/\r\n/g, "")).not.toContain("\n");
+    const first = plan.schedule[0];
+    expect(ics).toContain(`DTSTART:20270110T${first.start.replace(":", "")}00`);
+    expect(ics).not.toMatch(/DT(START|END):\d{8}T\d{6}Z/);
+  });
+  it("ends every slot after it starts", () => {
+    const ics = toICS(plan, payload);
+    const starts = [...ics.matchAll(/DTSTART:(\d+T\d+)/g)].map((m) => m[1]);
+    const ends = [...ics.matchAll(/DTEND:(\d+T\d+)/g)].map((m) => m[1]);
+    expect(starts.length).toBe(ends.length);
+    starts.forEach((s, i) => expect(ends[i] > s).toBe(true));
+  });
+  it("gives every event a unique UID", () => {
+    const uids = [...toICS(plan, payload).matchAll(/UID:(.+)\r/g)].map((m) => m[1]);
+    expect(new Set(uids).size).toBe(uids.length);
+  });
+});

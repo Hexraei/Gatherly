@@ -21,6 +21,7 @@ export default function BudgetChart({
   const perGuest = guests > 0 ? Math.round(budget / guests) : 0;
   const balanced = total === budget;
   let offset = 0;
+  if (lines.length === 0) return <p className="muted">No budget lines came back. Try planning again.</p>;
 
   return (
     <div className="budget">
