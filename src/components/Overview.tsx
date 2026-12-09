@@ -5,6 +5,7 @@ import { hoursText, keyDecisions, spanMinutes } from "../lib/decisions";
 import { download, formatMoney, toICS, toText } from "../lib/export";
 import { budgetDrift } from "../lib/plan-edit";
 import { reviewSummary } from "../lib/review";
+import BudgetFloor from "./BudgetFloor";
 import FixLoop from "./FixLoop";
 
 function Stat({ label, value, delta, tone }: { label: string; value: string; delta: string; tone?: "pass" | "fail" }) {
@@ -39,6 +40,7 @@ export default function Overview({ result, input }: { result: PlanResult; input:
 
   return (
     <div className="stack">
+      <BudgetFloor budget={input.budget} guests={input.guests} currency={input.currency} />
       {fallback && (
         <div className="banner warn" role="status">
           <TriangleAlert size={16} strokeWidth={1.5} aria-hidden="true" />

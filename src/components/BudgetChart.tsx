@@ -1,3 +1,4 @@
+import BudgetFloor from "./BudgetFloor";
 import type { BudgetLine } from "../lib/api";
 import { formatMoney } from "../lib/export";
 
@@ -29,6 +30,7 @@ export default function BudgetChart({
 
   return (
     <div className="budget">
+      <BudgetFloor budget={budget} guests={guests} currency={currency} />
       <div className="stackbar" aria-hidden="true">
         {lines.map((l, i) =>
           l.amount > 0 ? <span key={i} style={{ width: `${(l.amount / (total || 1)) * 100}%`, background: STEPS[i % STEPS.length] }} /> : null,

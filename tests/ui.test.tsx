@@ -302,3 +302,14 @@ describe("states", () => {
     expect(btn.disabled).toBe(true);
   });
 });
+
+describe("budget floor notice", () => {
+  it("warns when the budget is under 50 per guest, and stays quiet otherwise", async () => {
+    const { default: BudgetFloor } = await import("../src/components/BudgetFloor");
+    const { unmount } = render(<BudgetFloor budget={2000} guests={80} currency="INR" />);
+    expect(screen.getByText(/below a workable floor/i)).toBeTruthy();
+    unmount();
+    const { container } = render(<BudgetFloor budget={25000} guests={30} currency="INR" />);
+    expect(container.textContent).toBe("");
+  });
+});
