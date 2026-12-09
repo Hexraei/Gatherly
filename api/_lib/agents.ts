@@ -71,24 +71,56 @@ async function callGeminiOnce(prompt: string, schemaName: string, apiKey: string
   }
 }
 
-/** Call the model with one retry, failing over to the backup key on rate limits. */
+/**
+ * Model chain, lite variants first: the free tier caps each model per project
+ * per day (flash: 20 req/day), so resilience comes from walking models and
+ * then keys. GEMINI_MODELS overrides the whole chain (comma-separated).
+ * A model that 404s is dropped for the life of this instance.
+ */
+export const DEFAULT_MODEL_CHAIN = [
+  "gemini-3.5-flash-lite",
+  "gemini-3.1-flash-lite",
+  "gemini-3.7-flash",
+  "gemini-3.8-flash",
+  "gemini-3.5-flash",
+];
+const deadModels = new Set<string>();
+
+export function modelChain(): string[] {
+  const env = process.env.GEMINI_MODELS?.split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+  return (env && env.length ? env : DEFAULT_MODEL_CHAIN).filter((m) => !deadModels.has(m));
+}
+
+function candidateModels(preferred?: string): string[] {
+  const first = preferred && !deadModels.has(preferred) ? [preferred] : [];
+  return [...new Set([...first, ...modelChain()])];
+}
+
+function maxAttemptsFor(opts: CallModelOptions, keys: number, models: number): number {
+  if (opts.retries != null) return opts.retries + 1;
+  return Math.min(4, keys * models);
+}
+
+/** Try each model on each key, lite first; a 404 drops the model for this instance. */
 export async function callModel(prompt: string, schemaName: string, opts: CallModelOptions): Promise<unknown> {
   const keys = opts.apiKeys.filter(Boolean);
   if (keys.length === 0) throw new ModelError("no_api_key");
   const timeoutMs = opts.timeoutMs ?? 15_000;
-  const retries = opts.retries ?? 1;
-  const model = opts.model ?? MODELS.workhorse;
+  const models = candidateModels(opts.model);
+  const maxAttempts = maxAttemptsFor(opts, keys.length, models.length);
   let lastErr: unknown = null;
-  for (let attempt = 0; attempt <= retries; attempt++) {
-    const key = keys[attempt % keys.length];
-    try {
-      return await callGeminiOnce(prompt, schemaName, key, model, timeoutMs);
-    } catch (err) {
-      lastErr = err;
-      const limited = err instanceof ModelError && err.message.startsWith("rate_limited");
-      if (limited && attempt < retries) {
-        // Back off before hitting the backup key: 1s, then 2s.
-        await new Promise((r) => setTimeout(r, 1000 * (attempt + 1)));
+  let attempts = 0;
+  for (const key of keys) {
+    for (const model of models) {
+      if (attempts >= maxAttempts) break;
+      attempts += 1;
+      try {
+        return await callGeminiOnce(prompt, schemaName, key, model, timeoutMs);
+      } catch (err) {
+        lastErr = err;
+        if (err instanceof ModelError && err.message === "gemini_http_404") deadModels.add(model);
       }
     }
   }

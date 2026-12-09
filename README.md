@@ -18,6 +18,15 @@
 | Accessibility     | Labelled inputs, keyboard flow, aria-live trace, WCAG AA contrast, reduced motion, responsive from 360 px                                                                                 | [ACCESSIBILITY.md](docs/ACCESSIBILITY.md)                        |
 | Problem Alignment | The three required agents and deliverables, with the self-correction loop visible in the live trace and provable via the seeded-error demo                                                | [ARCHITECTURE.md](docs/ARCHITECTURE.md)                          |
 
+| Problem-statement line                                 | Where it lives                                                          |
+| ------------------------------------------------------ | ----------------------------------------------------------------------- |
+| Mastermind breaks the event into steps and names risks | `api/_lib/prompts.ts`, `mastermindPlan` in `api/_lib/orchestrator.ts`   |
+| Workhorse drafts schedule, budget, checklist           | `api/_lib/prompts.ts`, `draftDeliverable` in `api/_lib/orchestrator.ts` |
+| Devil's Advocate attacks the draft                     | `critiqueRound` in `api/_lib/orchestrator.ts`                           |
+| Agents check each other, fixes loop until clean        | `orchestrate` round loop + `applyRepairs` in `api/_lib/orchestrator.ts` |
+| Budget always sums exactly; dates never impossible     | `repairBudgetSum`, `repairChecklistDates` in `api/_lib/validators.ts`   |
+| Works even when the model is down                      | `api/_lib/fallback.ts`, model chain in `api/_lib/agents.ts`             |
+
 ## Chosen vertical
 
 Event planning, from the **Agent Trio** challenge: the organiser enters event
@@ -92,6 +101,23 @@ catch-and-fix loop on demand. If the model is unreachable, a rule-based
 
 The maths never goes through the model. Gemini writes language; code checks
 every number and fixes what it can deterministically.
+
+## Quota resilience
+
+Free-tier Gemini keys cap each model at a small number of requests per day
+(we watched gemini-3.5-flash return "20 requests/day" quota errors during
+testing). The app treats that as a normal operating condition, not an outage:
+
+- Every agent calls Gemini through a **model chain** (`api/_lib/agents.ts`):
+  lite variants first (gemini-3.5-flash-lite, gemini-3.1-flash-lite), then the
+  full models (gemini-3.7-flash, gemini-3.8-flash, gemini-3.5-flash). A model
+  that 404s is dropped for the life of the instance. `GEMINI_MODELS` overrides
+  the chain.
+- Each call walks the chain on the primary key, then the backup key.
+- Identical requests are served from a per-instance cache, and rate limiting
+  keeps bursts from burning quota.
+- If every model on every key is exhausted, the deterministic **offline
+  planner** still returns a full plan, labelled as offline.
 
 ## Limits, honestly
 

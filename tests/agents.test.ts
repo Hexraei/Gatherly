@@ -56,6 +56,42 @@ describe("callModel", () => {
     expect(calls).toBe(2);
   }, 10000);
 
+  it("drops a 404 model and walks the chain", async () => {
+    const seen: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((url: string) => {
+        seen.push(url);
+        if (url.includes("gemini-9.9-dead")) return Promise.resolve(new Response("nf", { status: 404 }));
+        return Promise.resolve(geminiResponse('{"steps": []}'));
+      }),
+    );
+    const out = (await callModel("x", "steps", { apiKeys: ["k"], model: "gemini-9.9-dead", timeoutMs: 5000 })) as {
+      steps: unknown[];
+    };
+    expect(out.steps).toEqual([]);
+    expect(seen[0]).toContain("gemini-9.9-dead");
+    expect(seen[1]).not.toContain("gemini-9.9-dead");
+  });
+
+  it("honours the GEMINI_MODELS env override", async () => {
+    process.env.GEMINI_MODELS = "gemini-3.1-flash-lite";
+    try {
+      const seen: string[] = [];
+      vi.stubGlobal(
+        "fetch",
+        vi.fn((url: string) => {
+          seen.push(url);
+          return Promise.resolve(geminiResponse('{"steps": []}'));
+        }),
+      );
+      await callModel("x", "steps", { apiKeys: ["k"], model: undefined, timeoutMs: 5000 });
+      expect(seen[0]).toContain("gemini-3.1-flash-lite");
+    } finally {
+      delete process.env.GEMINI_MODELS;
+    }
+  });
+
   it("maps non-429 http errors to a ModelError without leaking to clients", async () => {
     vi.stubGlobal(
       "fetch",
