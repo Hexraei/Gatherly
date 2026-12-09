@@ -52,3 +52,33 @@ describe("saved plans", () => {
     expect(loadSaved()).toEqual([]);
   });
 });
+
+describe("saved trace hygiene", () => {
+  it("rebuilds trace events from known fields and drops malformed issues and findings", () => {
+    const e = entry("t");
+    const dirty = {
+      ...e,
+      result: {
+        ...e.result,
+        trace: [
+          {
+            t: 5, agent: "devils_advocate", kind: "issues", message: "m", round: 2, extra: "<img onerror=x>",
+            issues: [{ severity: "major", area: "budget", evidence: "e", suggestedFix: "f" }, { severity: "bogus" }, "nope"],
+            findings: [{ code: "C", severity: "high", area: "a", message: "msg" }, { code: 1 }],
+          },
+          { t: 6, agent: "nobody", kind: "x", message: "bad agent" },
+          { t: "7", agent: "system", kind: "x", message: "bad time" },
+        ],
+      },
+    };
+    localStorage.setItem("gatherly-saved", JSON.stringify([dirty]));
+    const trace = loadSaved()[0].result.trace;
+    expect(trace.length).toBe(1);
+    expect(trace[0]).toEqual({
+      t: 5, agent: "devils_advocate", kind: "issues", message: "m", round: 2,
+      issues: [{ severity: "major", area: "budget", evidence: "e", suggestedFix: "f" }],
+      findings: [{ code: "C", severity: "high", area: "a", message: "msg" }],
+    });
+    expect("extra" in trace[0]).toBe(false);
+  });
+});

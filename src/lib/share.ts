@@ -1,4 +1,4 @@
-import type { Issue, Plan, PlanInputPayload, PlanResult } from "./api";
+import type { BudgetLine, ChecklistItem, Issue, Plan, PlanInputPayload, PlanResult, ScheduleItem } from "./api";
 
 // A shared plan lives entirely in the URL hash: no backend, nothing stored. The trace is left out to keep links short.
 export interface SharedPlan {
@@ -61,79 +61,105 @@ export async function decodeShare(token: string): Promise<SharedPlan | null> {
 /** Read a shared plan out of a location hash, or null if there is none or it is not valid. */
 export const fromHash = (hash: string) => (hash.startsWith(HASH_KEY) ? decodeShare(hash.slice(HASH_KEY.length)) : Promise.resolve(null));
 
-// ---- validation: the hash is untrusted input, so check every field before the UI touches it ----
+// ---- validation: the hash is untrusted input, so every field is checked and rebuilt, never cast ----
+// Each helper returns the narrowed value, or null when the input is not acceptable. Optional ones return undefined for "absent".
 
-type Obj = Record<string, unknown>;
-const isObj = (x: unknown): x is Obj => typeof x === "object" && x !== null && !Array.isArray(x);
+export type Obj = Record<string, unknown>;
+export const isObj = (x: unknown): x is Obj => typeof x === "object" && x !== null && !Array.isArray(x);
 // Control characters (CR, LF, NUL...) never belong in plan text and would let a crafted link inject extra lines into the .ics export.
 const hasCtrl = (s: string) => Array.from(s).some((c) => c.charCodeAt(0) < 32 || c.charCodeAt(0) === 127);
-const str = (x: unknown, max: number): x is string => typeof x === "string" && x.length > 0 && x.length <= max && !hasCtrl(x);
-const optStr = (x: unknown, max: number) => x === undefined || (typeof x === "string" && x.length <= max && !hasCtrl(x));
-const int = (x: unknown, min: number, max: number): x is number => Number.isInteger(x) && (x as number) >= min && (x as number) <= max;
-const oneOf = <T extends string>(x: unknown, set: readonly T[]): x is T => typeof x === "string" && (set as readonly string[]).includes(x);
+export const text = (x: unknown, max: number): string | null => (typeof x === "string" && x.length > 0 && x.length <= max && !hasCtrl(x) ? x : null);
+const optText = (x: unknown, max: number): string | undefined | null => (x === undefined ? undefined : typeof x === "string" && x.length <= max && !hasCtrl(x) ? x : null);
+export const whole = (x: unknown, min: number, max: number): number | null => (typeof x === "number" && Number.isInteger(x) && x >= min && x <= max ? x : null);
+export const pick = <T extends string>(x: unknown, set: readonly T[]): T | null => set.find((v) => v === x) ?? null;
+const matching = (x: unknown, re: RegExp): string | null => (typeof x === "string" && re.test(x) ? x : null);
+const optMatching = (x: unknown, re: RegExp): string | undefined | null => (x === undefined ? undefined : matching(x, re));
+const optBool = (x: unknown): boolean | undefined | null => (x === undefined ? undefined : typeof x === "boolean" ? x : null);
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
-const arr = (x: unknown, max: number): x is unknown[] => Array.isArray(x) && x.length <= max;
 const SEV = ["critical", "major", "minor"] as const;
 
-export function parseShared(x: unknown): SharedPlan | null {
-  if (!isObj(x) || x.v !== 1 || !isObj(x.input) || !isObj(x.plan)) return null;
-  const i = x.input;
-  const p = x.plan;
-  if (
-    !str(i.eventType, 40) || !optStr(i.eventTypeOther, 60) || typeof i.date !== "string" || !DATE.test(i.date) ||
-    !int(i.budget, 500, 10_000_000) || !oneOf(i.currency, ["INR", "USD", "EUR", "GBP"]) || !int(i.guests, 1, 5000) ||
-    !(i.startTime === undefined || (typeof i.startTime === "string" && TIME.test(i.startTime))) ||
-    !optStr(i.venueType, 20) || !optStr(i.notes, 500)
-  ) return null;
-  if (!str(p.summary, 600) || !arr(p.schedule, 80) || !arr(p.budget, 40) || !arr(p.checklist, 120)) return null;
-  if (!p.schedule.length || !p.budget.length || !p.checklist.length) return null;
-  for (const s of p.schedule) {
-    if (!isObj(s) || typeof s.start !== "string" || !TIME.test(s.start) || typeof s.end !== "string" || !TIME.test(s.end) ||
-      !str(s.title, 120) || !str(s.owner, 60) || !optStr(s.notes, 200)) return null;
+/** Parses every item, or returns null if the list is too long or any item is bad. */
+function all<T>(x: unknown, max: number, one: (item: unknown) => T | null): T[] | null {
+  if (!Array.isArray(x) || x.length > max) return null;
+  const out: T[] = [];
+  for (const item of x) {
+    const v = one(item);
+    if (v === null) return null;
+    out.push(v);
   }
-  for (const b of p.budget) {
-    if (!isObj(b) || !str(b.category, 60) || !int(b.amount, 0, 100_000_000) || !optStr(b.notes, 200)) return null;
-  }
-  for (const c of p.checklist) {
-    if (!isObj(c) || !str(c.task, 160) || !oneOf(c.phase, ["before", "day_of", "after"]) || typeof c.due !== "string" || !DATE.test(c.due) ||
-      !oneOf(c.priority, ["high", "medium", "low"]) || !str(c.category, 40) || !(c.done === undefined || typeof c.done === "boolean")) return null;
-  }
-  if (!arr(x.risks, 40)) return null;
-  for (const r of x.risks) {
-    if (!isObj(r) || !oneOf(r.severity, SEV) || !str(r.area, 30) || !str(r.evidence, 600) || !str(r.suggestedFix, 600)) return null;
-  }
-  if (!oneOf(x.source, ["gemini", "offline_fallback"]) || !int(x.rounds, 0, 10)) return null;
+  return out;
+}
 
-  // Rebuild from known fields only, so nothing extra in the payload reaches the app.
-  return {
-    v: 1,
-    input: {
-      eventType: i.eventType as string,
-      eventTypeOther: i.eventTypeOther as string | undefined,
-      date: i.date as string,
-      budget: i.budget as number,
-      currency: i.currency as string,
-      guests: i.guests as number,
-      startTime: i.startTime as string | undefined,
-      venueType: i.venueType as string | undefined,
-      notes: i.notes as string | undefined,
-    },
-    plan: {
-      summary: p.summary as string,
-      schedule: (p.schedule as Obj[]).map((s) => ({
-        start: s.start as string, end: s.end as string, title: s.title as string, owner: s.owner as string, notes: s.notes as string | undefined,
-      })),
-      budget: (p.budget as Obj[]).map((b) => ({ category: b.category as string, amount: b.amount as number, notes: b.notes as string | undefined })),
-      checklist: (p.checklist as Obj[]).map((c) => ({
-        task: c.task as string, phase: c.phase as "before" | "day_of" | "after", due: c.due as string,
-        priority: c.priority as "high" | "medium" | "low", category: c.category as string, done: c.done as boolean | undefined,
-      })),
-    },
-    risks: (x.risks as Obj[]).map((r) => ({
-      severity: r.severity as Issue["severity"], area: r.area as string, evidence: r.evidence as string, suggestedFix: r.suggestedFix as string,
-    })),
-    source: x.source as PlanResult["source"],
-    rounds: x.rounds as number,
-  };
+export function parseIssue(r: unknown): Issue | null {
+  if (!isObj(r)) return null;
+  const severity = pick(r.severity, SEV);
+  const area = text(r.area, 30);
+  const evidence = text(r.evidence, 600);
+  const suggestedFix = text(r.suggestedFix, 600);
+  return severity && area && evidence && suggestedFix ? { severity, area, evidence, suggestedFix } : null;
+}
+
+function parseInput(i: unknown): PlanInputPayload | null {
+  if (!isObj(i)) return null;
+  const eventType = text(i.eventType, 40);
+  const eventTypeOther = optText(i.eventTypeOther, 60);
+  const date = matching(i.date, DATE);
+  const budget = whole(i.budget, 500, 10_000_000);
+  const currency = pick(i.currency, ["INR", "USD", "EUR", "GBP"]);
+  const guests = whole(i.guests, 1, 5000);
+  const startTime = optMatching(i.startTime, TIME);
+  const venueType = optText(i.venueType, 20);
+  const notes = optText(i.notes, 500);
+  if (!eventType || eventTypeOther === null || !date || budget === null || !currency || guests === null || startTime === null || venueType === null || notes === null) return null;
+  return { eventType, eventTypeOther, date, budget, currency, guests, startTime, venueType, notes };
+}
+
+function parseSlot(s: unknown): ScheduleItem | null {
+  if (!isObj(s)) return null;
+  const start = matching(s.start, TIME);
+  const end = matching(s.end, TIME);
+  const title = text(s.title, 120);
+  const owner = text(s.owner, 60);
+  const notes = optText(s.notes, 200);
+  return start && end && title && owner && notes !== null ? { start, end, title, owner, notes } : null;
+}
+
+function parseLine(b: unknown): BudgetLine | null {
+  if (!isObj(b)) return null;
+  const category = text(b.category, 60);
+  const amount = whole(b.amount, 0, 100_000_000);
+  const notes = optText(b.notes, 200);
+  return category && amount !== null && notes !== null ? { category, amount, notes } : null;
+}
+
+function parseTask(c: unknown): ChecklistItem | null {
+  if (!isObj(c)) return null;
+  const task = text(c.task, 160);
+  const phase = pick(c.phase, ["before", "day_of", "after"]);
+  const due = matching(c.due, DATE);
+  const priority = pick(c.priority, ["high", "medium", "low"]);
+  const category = text(c.category, 40);
+  const done = optBool(c.done);
+  return task && phase && due && priority && category && done !== null ? { task, phase, due, priority, category, done } : null;
+}
+
+function parsePlan(p: unknown): Plan | null {
+  if (!isObj(p)) return null;
+  const summary = text(p.summary, 600);
+  const schedule = all(p.schedule, 80, parseSlot);
+  const budget = all(p.budget, 40, parseLine);
+  const checklist = all(p.checklist, 120, parseTask);
+  if (!summary || !schedule?.length || !budget?.length || !checklist?.length) return null;
+  return { summary, schedule, budget, checklist };
+}
+
+export function parseShared(x: unknown): SharedPlan | null {
+  if (!isObj(x) || x.v !== 1) return null;
+  const input = parseInput(x.input);
+  const plan = parsePlan(x.plan);
+  const risks = all(x.risks, 40, parseIssue);
+  const source = pick(x.source, ["gemini", "offline_fallback"]);
+  const rounds = whole(x.rounds, 0, 10);
+  return input && plan && risks && source && rounds !== null ? { v: 1, input, plan, risks, source, rounds } : null;
 }

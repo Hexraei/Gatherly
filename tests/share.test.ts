@@ -55,3 +55,50 @@ describe("share link hardening", () => {
     expect(back?.input).not.toHaveProperty("injected");
   });
 });
+
+import { parseShared } from "../src/lib/share";
+
+describe("parseShared edge cases", () => {
+  const good = () => ({
+    v: 1,
+    input: { eventType: "birthday", date: "2030-01-05", budget: 1000, currency: "INR", guests: 5 },
+    plan: {
+      summary: "s",
+      schedule: [{ start: "10:00", end: "11:00", title: "Party", owner: "Host" }],
+      budget: [{ category: "Venue", amount: 0 }],
+      checklist: [{ task: "Book", phase: "before", due: "2029-12-30", priority: "high", category: "venue", done: true }],
+    },
+    risks: [],
+    source: "gemini",
+    rounds: 0,
+  });
+
+  it("accepts a zero amount, a done flag and an empty-string optional", () => {
+    const g = good();
+    (g.input as Record<string, unknown>).notes = "";
+    const p = parseShared(g);
+    expect(p?.plan.budget[0].amount).toBe(0);
+    expect(p?.plan.checklist[0].done).toBe(true);
+    expect(p?.input.notes).toBe("");
+  });
+
+  it("rejects each kind of bad value", () => {
+    const bad = (mutate: (g: ReturnType<typeof good>) => void) => {
+      const g = good();
+      mutate(g);
+      return parseShared(g);
+    };
+    expect(bad((g) => { (g.input as Record<string, unknown>).currency = "JPY"; })).toBeNull();
+    expect(bad((g) => { g.input.budget = 1000.5; })).toBeNull();
+    expect(bad((g) => { g.input.guests = "5" as unknown as number; })).toBeNull();
+    expect(bad((g) => { g.plan.schedule = []; })).toBeNull();
+    expect(bad((g) => { g.plan.schedule[0].start = "25:00"; })).toBeNull();
+    expect(bad((g) => { (g.plan.checklist[0] as Record<string, unknown>).done = "yes"; })).toBeNull();
+    expect(bad((g) => { g.plan.budget = Array.from({ length: 41 }, () => ({ category: "x", amount: 1 })); })).toBeNull();
+    expect(bad((g) => { g.risks = [{ severity: "major" } as never]; })).toBeNull();
+    expect(bad((g) => { g.rounds = 11; })).toBeNull();
+    expect(bad((g) => { g.v = 2; })).toBeNull();
+    expect(parseShared(null)).toBeNull();
+    expect(parseShared([])).toBeNull();
+  });
+});
