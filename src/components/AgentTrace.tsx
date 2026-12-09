@@ -129,7 +129,7 @@ export default function AgentTrace({ events, running }: { events: TraceEvent[]; 
         {last ? `${agentMeta(last.agent)?.name ?? "System"}: ${last.message}` : ""}
       </p>
 
-      {events.length === 0 && running && <p className="trace-empty">Waking the agents...</p>}
+      {events.length === 0 && running && <p className="trace-empty">Starting the agents...</p>}
 
       {groups.map((g, gi) => (
         <section key={gi} className="trace-group" aria-label={g.round === 0 ? "First draft" : `Fix round ${g.round}`}>
