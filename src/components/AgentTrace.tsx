@@ -88,6 +88,9 @@ function TraceRow({ e }: { e: TraceEvent }) {
 }
 
 export default function AgentTrace({ events, running }: { events: TraceEvent[]; running: boolean }) {
+  if (events.length === 0 && !running) {
+    return <p className="muted">No agent trace for this plan. Plans opened from a share link do not carry one.</p>;
+  }
   const last = events[events.length - 1];
   const active = running ? last?.agent : undefined;
   const { caught, rounds } = traceStats(events);

@@ -245,3 +245,4 @@ input:disabled, select:disabled, textarea:disabled { background: #ece8de; color:
 .verdict.is-fail h3 { color: var(--devil); }
 .recheck-err { display: grid; gap: 8px; color: var(--devil); font-weight: 600; }
 @media print { .shift, .recheck, .icon-btn { display: none !important; } }
+.notice-line { padding: 10px 14px; background: var(--warn-bg); border: 1px solid #c9a24a; font-size: 0.9rem; }

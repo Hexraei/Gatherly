@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { CalendarPlus, Check, Clipboard, FileText, Pencil, TriangleAlert } from "lucide-react";
+import { CalendarPlus, Check, Clipboard, FileText, Link2, Pencil, TriangleAlert } from "lucide-react";
 import type { Plan, PlanInputPayload, PlanResult } from "../lib/api";
 import { download, toICS, toText } from "../lib/export";
 import { reviewSummary } from "../lib/review";
 import { setAmount } from "../lib/plan-edit";
+import { encodeShare, HASH_KEY } from "../lib/share";
 import BudgetChart from "./BudgetChart";
 import Checklist from "./Checklist";
 import LoopSummary from "./LoopSummary";
@@ -25,6 +26,7 @@ export default function PlanView({
   const { plan, risks } = result;
   const [copied, setCopied] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [linkState, setLinkState] = useState<"idle" | "copied" | "failed">("idle");
   const fallback = result.source === "offline_fallback";
   const dirty = JSON.stringify(plan) !== JSON.stringify(original);
   const type =
@@ -38,6 +40,17 @@ export default function PlanView({
     } catch {
       setCopied(false);
     }
+  }
+
+  async function copyLink() {
+    try {
+      const token = await encodeShare({ input, plan, risks, source: result.source, rounds: result.rounds });
+      await navigator.clipboard.writeText(`${location.origin}${location.pathname}${HASH_KEY}${token}`);
+      setLinkState("copied");
+    } catch {
+      setLinkState("failed");
+    }
+    setTimeout(() => setLinkState("idle"), 2500);
   }
 
   return (
@@ -78,6 +91,10 @@ export default function PlanView({
           </button>
           <button className="btn" onClick={() => download("event-plan.txt", toText(plan, input, risks), "text/plain")}>
             <FileText size={16} aria-hidden="true" /> Download .txt
+          </button>
+          <button className="btn" onClick={copyLink}>
+            {linkState === "copied" ? <Check size={16} aria-hidden="true" /> : <Link2 size={16} aria-hidden="true" />}
+            {linkState === "copied" ? "Link copied" : linkState === "failed" ? "Could not copy" : "Copy share link"}
           </button>
           <button className="btn" aria-pressed={editing} onClick={() => setEditing((v) => !v)}>
             <Pencil size={16} aria-hidden="true" /> {editing ? "Done editing" : "Edit plan"}

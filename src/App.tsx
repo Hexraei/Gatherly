@@ -7,6 +7,7 @@ import PlanView from "./components/PlanView";
 import ResultTabs from "./components/ResultTabs";
 import RiskPanel from "./components/RiskPanel";
 import RetryNotice from "./components/RetryNotice";
+import { fromHash } from "./lib/share";
 
 type Status = "idle" | "running" | "done" | "error";
 
@@ -24,6 +25,19 @@ export default function App() {
   const pending = useRef<PlanResult | null>(null);
   const timer = useRef<number>();
   const resultRef = useRef<HTMLDivElement>(null);
+  const [shared, setShared] = useState(false);
+
+  // Open a plan straight from a share link.
+  useEffect(() => {
+    void fromHash(window.location.hash).then((s) => {
+      if (!s) return;
+      setInput(s.input);
+      setOriginal(s.plan);
+      setResult({ plan: s.plan, trace: [], risks: s.risks, source: s.source, rounds: s.rounds, demoSeeded: false });
+      setShared(true);
+      setStatus("done");
+    });
+  }, []);
 
   // The server can flush the whole stream at once. Release events one at a time
   // so the agents' back-and-forth is readable, and show the plan only when the trace has played out.
@@ -58,6 +72,7 @@ export default function App() {
       timer.current = undefined;
       queue.current = [];
       pending.current = null;
+      setShared(false);
       setStatus("running");
       setEvents([]);
       setResult(null);
@@ -133,6 +148,12 @@ export default function App() {
               <p>{error}</p>
               {input && <RetryNotice seconds={retryAfter} onRetry={() => run(input)} />}
             </section>
+          )}
+
+          {shared && status === "done" && (
+            <p className="notice-line" role="status">
+              You are viewing a shared plan. The agent trace is not included in share links, and your edits stay in this browser.
+            </p>
           )}
 
           <div ref={resultRef}>
