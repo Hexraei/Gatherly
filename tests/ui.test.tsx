@@ -442,3 +442,20 @@ describe("budget floor notice", () => {
     expect(container.textContent).toBe("");
   });
 });
+
+describe("streamPlan result shape", () => {
+  it("rejects a result whose first budget line is not a line", async () => {
+    const bad = {
+      type: "result",
+      plan: { summary: "s", schedule: [], budget: [{ nope: 1 }], checklist: [] },
+      trace: [],
+      risks: [],
+      source: "gemini",
+      rounds: 0,
+      demoSeeded: false,
+    };
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(ndjsonResponse([JSON.stringify(bad) + "\n"])));
+    const err = await streamPlan(payload, () => {}).catch((e: unknown) => e);
+    expect((err as PlanError).message).toMatch(/cut off/);
+  });
+});

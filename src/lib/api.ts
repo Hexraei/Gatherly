@@ -1,5 +1,5 @@
 import { parseErrorResponse, PlanError } from "./plan-error";
-import { isObj } from "./share";
+import { isObj, type Obj } from "./share";
 
 export interface PlanInputPayload {
   eventType: string;
@@ -81,12 +81,18 @@ const isEvent = (x: unknown): x is TraceEvent =>
   typeof x.kind === "string" &&
   typeof x.agent === "string" &&
   AGENT_NAMES.includes(x.agent);
+/** True for an empty list, or when the first item is an object that passes `ok`. A cheap spot check, not full validation. */
+const firstIs = (list: unknown[], ok: (item: Obj) => boolean) => list.length === 0 || (isObj(list[0]) && ok(list[0]));
+
 const isResult = (x: unknown): x is PlanResult =>
   isObj(x) &&
   isObj(x.plan) &&
   Array.isArray(x.plan.schedule) &&
   Array.isArray(x.plan.budget) &&
   Array.isArray(x.plan.checklist) &&
+  firstIs(x.plan.schedule, (i) => typeof i.title === "string" && typeof i.start === "string" && typeof i.end === "string") &&
+  firstIs(x.plan.budget, (i) => typeof i.category === "string" && typeof i.amount === "number") &&
+  firstIs(x.plan.checklist, (i) => typeof i.task === "string" && typeof i.due === "string") &&
   Array.isArray(x.trace) &&
   Array.isArray(x.risks);
 
