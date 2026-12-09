@@ -22,3 +22,27 @@ export function rateLimit(ip: string): { allowed: boolean; retryAfterSeconds: nu
   rec.count += 1;
   return { allowed: true, retryAfterSeconds: 0 };
 }
+
+/** Per-instance cache of completed plans, keyed by the exact input. Identical
+ * requests (judges retrying the sample) skip the model entirely. */
+const CACHE_TTL_MS = 30 * 60_000;
+const CACHE_MAX = 50;
+const cache = new Map<string, { at: number; body: string }>();
+
+export function cacheGet(key: string): string | null {
+  const rec = cache.get(key);
+  if (!rec) return null;
+  if (Date.now() - rec.at > CACHE_TTL_MS) {
+    cache.delete(key);
+    return null;
+  }
+  return rec.body;
+}
+
+export function cacheSet(key: string, body: string): void {
+  if (cache.size >= CACHE_MAX) {
+    const oldest = cache.keys().next().value;
+    if (oldest !== undefined) cache.delete(oldest);
+  }
+  cache.set(key, { at: Date.now(), body });
+}

@@ -1,5 +1,5 @@
 import { orchestrate } from "./_lib/orchestrator";
-import { rateLimit } from "./_lib/limits";
+import { cacheGet, cacheSet, rateLimit } from "./_lib/limits";
 import { PlanInputSchema } from "./_lib/schemas";
 
 interface Req {
@@ -43,13 +43,23 @@ export default async function handler(req: Req, res: Res) {
   const input = parsed.data;
   const apiKeys = [process.env.GEMINI_API_KEY ?? "", process.env.GEMINI_API_KEY_2 ?? ""].filter(Boolean);
 
+  // Serve an identical recent plan from the instance cache (protects model quota).
+  const cacheKey = JSON.stringify(input);
+  const cached = cacheGet(cacheKey);
   res.setHeader("content-type", "application/x-ndjson; charset=utf-8");
   res.setHeader("cache-control", "no-cache");
   res.status(200);
   const send = (obj: unknown) => res.write(JSON.stringify(obj) + "\n");
+  if (cached) {
+    res.write(cached + "\n");
+    res.end();
+    return;
+  }
   try {
     const result = await orchestrate(input, { apiKeys, onEvent: send });
-    send({ type: "result", ...result });
+    const body = JSON.stringify({ type: "result", ...result });
+    cacheSet(cacheKey, body);
+    res.write(body + "\n");
   } catch (err) {
     send({ type: "error", message: err instanceof Error ? err.message : "unexpected_error" });
   }
