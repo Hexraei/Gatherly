@@ -67,3 +67,10 @@ boring to judge; the loop is the product.
 - "Add an offline fallback planner that produces a valid plan with no model."
   Produced `api/_lib/fallback.ts`, used whenever the API key is missing or the model
   is down.
+
+## 7. Re-review endpoint
+
+`POST /api/review` reuses the Devil's Advocate prompt (section 4) against a
+plan the user may have edited in the UI. Deterministic validators run first and
+are treated as ground truth; the model adds judgement on top. If the model is
+down, validators alone decide the verdict - the app never blocks on the LLM.

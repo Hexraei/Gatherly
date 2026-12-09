@@ -1,25 +1,75 @@
 import { describe, expect, it } from "vitest";
-import { reviewSummary } from "../src/lib/review";
+import { reviewPlan } from "../api/_lib/review";
+import { ModelError } from "../api/_lib/agents";
+import { PlanInputSchema } from "../api/_lib/schemas";
+import { fallbackPlan } from "../api/_lib/fallback";
+import { seedErrors } from "../api/_lib/orchestrator";
 
-const ev = (round: number, issues: { severity: "critical" | "major" | "minor"; area: string }[]) => ({
-  t: 1, agent: "devils_advocate" as const, kind: "issues", message: "", round,
-  issues: issues.map((i) => ({ ...i, evidence: "e", suggestedFix: "f" })),
+const input = PlanInputSchema.parse({
+  eventType: "birthday",
+  date: "2027-01-10",
+  budget: 25000,
+  currency: "INR",
+  guests: 30,
 });
 
-describe("reviewSummary", () => {
-  it("names the areas that were sent back and the rounds", () => {
-    const s = reviewSummary({
-      trace: [ev(0, [{ severity: "critical", area: "budget" }, { severity: "major", area: "schedule" }]), ev(1, [])],
-      source: "gemini", rounds: 1, risks: [],
+describe("reviewPlan", () => {
+  it("passes a clean plan", async () => {
+    const res = await reviewPlan(input, fallbackPlan(input), {
+      apiKeys: ["k"],
+      callModelFn: async () => ({ issues: [] }),
     });
-    expect(s).toContain("2 blocking issues in the budget and schedule");
-    expect(s).toContain("1 round");
-    expect(s).toContain("passed review");
+    expect(res.verdict).toBe("pass");
+    expect(res.source).toBe("gemini");
   });
-  it("is honest when no review happened", () => {
-    expect(reviewSummary({ trace: [], source: "offline_fallback", rounds: 0, risks: [] })).toMatch(/No agent review/);
+
+  it("flags validator problems even when the model sees none", async () => {
+    const bad = seedErrors(fallbackPlan(input), input);
+    const res = await reviewPlan(input, bad, {
+      apiKeys: ["k"],
+      callModelFn: async () => ({ issues: [] }),
+    });
+    expect(res.verdict).toBe("needs_work");
+    expect(res.issues.some((i) => i.area === "budget")).toBe(true);
+    expect(res.issues.some((i) => i.area === "schedule")).toBe(true);
   });
-  it("says nothing was sent back on a clean first pass", () => {
-    expect(reviewSummary({ trace: [ev(0, [])], source: "gemini", rounds: 0, risks: [] })).toMatch(/nothing to send back/);
+
+  it("includes model-found issues in the verdict", async () => {
+    const res = await reviewPlan(input, fallbackPlan(input), {
+      apiKeys: ["k"],
+      callModelFn: async () => ({
+        issues: [{ severity: "critical", area: "feasibility", evidence: "venue too small for 30 guests", suggestedFix: "bigger hall" }],
+      }),
+    });
+    expect(res.verdict).toBe("needs_work");
+  });
+
+  it("treats model minor issues as non-blocking", async () => {
+    const res = await reviewPlan(input, fallbackPlan(input), {
+      apiKeys: ["k"],
+      callModelFn: async () => ({
+        issues: [{ severity: "minor", area: "other", evidence: "could add welcome drinks", suggestedFix: "optional" }],
+      }),
+    });
+    expect(res.verdict).toBe("pass");
+    expect(res.issues.length).toBe(1);
+  });
+
+  it("falls back to validators only when the model fails", async () => {
+    const res = await reviewPlan(input, fallbackPlan(input), {
+      apiKeys: ["k"],
+      callModelFn: async () => {
+        throw new ModelError("rate_limited:429");
+      },
+    });
+    expect(res.source).toBe("offline_fallback");
+    expect(res.verdict).toBe("pass");
+  });
+
+  it("works with no API key at all", async () => {
+    const bad = seedErrors(fallbackPlan(input), input);
+    const res = await reviewPlan(input, bad, { apiKeys: [] });
+    expect(res.source).toBe("offline_fallback");
+    expect(res.verdict).toBe("needs_work");
   });
 });

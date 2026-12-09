@@ -70,3 +70,34 @@ Notes for the UI:
 ## GET /api/health
 
 `200 {"ok":true,"service":"gatherly","time":"..."}`. Used by the CI smoke test.
+
+## POST /api/review
+
+Re-checks a plan (for example after the user edited it). Deterministic
+validators always run first; the Devil's Advocate adds judgement on top.
+
+**Request body** (JSON, max 100 KB):
+
+```json
+{
+  "inputs": { "same shape as POST /api/plan" },
+  "plan": { "summary": "...", "schedule": [...], "budget": [...], "checklist": [...] }
+}
+```
+
+**Errors:** `400 invalid_input`, `405 method_not_allowed`, `413 payload_too_large`,
+`429 rate_limited`.
+
+**Success:** `200 application/json`:
+
+```json
+{
+  "issues": [{"severity":"critical|major|minor","area":"...","evidence":"...","suggestedFix":"..."}],
+  "verdict": "pass | needs_work",
+  "source": "gemini | offline_fallback"
+}
+```
+
+`verdict` is `needs_work` when any critical or major issue remains. `source`
+is `offline_fallback` when the model was unavailable and validators alone
+decided. Identical requests are cached per instance.

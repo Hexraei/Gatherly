@@ -1,6 +1,7 @@
 import { orchestrate } from "./_lib/orchestrator.js";
 import { cacheGet, cacheSet, rateLimit } from "./_lib/limits.js";
 import { PlanInputSchema } from "./_lib/schemas.js";
+import { logEvent } from "./_lib/log.js";
 
 interface Req {
   method?: string;
@@ -51,6 +52,7 @@ export default async function handler(req: Req, res: Res) {
   res.status(200);
   const send = (obj: unknown) => res.write(JSON.stringify(obj) + "\n");
   if (cached) {
+    logEvent("plan", { eventType: input.eventType, guests: input.guests, cached: true });
     res.write(cached + "\n");
     res.end();
     return;
@@ -59,6 +61,7 @@ export default async function handler(req: Req, res: Res) {
     const result = await orchestrate(input, { apiKeys, onEvent: send });
     const body = JSON.stringify({ type: "result", ...result });
     cacheSet(cacheKey, body);
+    logEvent("plan", { eventType: input.eventType, guests: input.guests, cached: false, source: result.source, rounds: result.rounds, ms: result.trace.length ? result.trace[result.trace.length - 1].t : 0 });
     res.write(body + "\n");
   } catch (err) {
     send({ type: "error", message: err instanceof Error ? err.message : "unexpected_error" });
