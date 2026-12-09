@@ -1,0 +1,244 @@
+import type { BudgetLine, ChecklistItem, PlanInput, ScheduleItem } from "./schemas";
+
+export interface ValidatorFinding {
+  code: string;
+  severity: "critical" | "major" | "minor";
+  area: "budget" | "schedule" | "checklist" | "feasibility";
+  message: string;
+}
+
+export function toMinutes(t: string): number {
+  const [h, m] = t.split(":").map(Number);
+  return h * 60 + m;
+}
+
+export function toHHMM(mins: number): string {
+  const m = ((mins % 1440) + 1440) % 1440;
+  const h = Math.floor(m / 60);
+  const mm = m % 60;
+  return `${String(h).padStart(2, "0")}:${String(mm).padStart(2, "0")}`;
+}
+
+const DAY_START = 5 * 60; // 05:00
+const DAY_END = 24 * 60; // midnight
+const MAX_SPAN = 18 * 60;
+
+export function validateBudget(
+  lines: BudgetLine[],
+  budget: number,
+  guests: number,
+): ValidatorFinding[] {
+  const findings: ValidatorFinding[] = [];
+  const sum = lines.reduce((a, l) => a + l.amount, 0);
+  if (sum !== budget) {
+    findings.push({
+      code: "BUDGET_SUM",
+      severity: "critical",
+      area: "budget",
+      message: `Budget lines sum to ${sum} but the stated budget is ${budget} (off by ${sum - budget}).`,
+    });
+  }
+  for (const l of lines) {
+    if (!Number.isInteger(l.amount) || l.amount < 0) {
+      findings.push({
+        code: "BUDGET_AMOUNT",
+        severity: "critical",
+        area: "budget",
+        message: `Line "${l.category}" has an invalid amount ${l.amount}.`,
+      });
+    }
+    if (budget > 0 && l.amount / budget > 0.7 && !/contingency/i.test(l.category)) {
+      findings.push({
+        code: "BUDGET_CONCENTRATION",
+        severity: "minor",
+        area: "budget",
+        message: `"${l.category}" takes ${Math.round((l.amount / budget) * 100)}% of the budget, which is unusually concentrated.`,
+      });
+    }
+  }
+  const contingency = lines.find((l) => /contingency|buffer|emergency/i.test(l.category));
+  if (!contingency) {
+    findings.push({
+      code: "NO_CONTINGENCY",
+      severity: "major",
+      area: "budget",
+      message: "No contingency line. Events need a 5-10% buffer for surprises.",
+    });
+  } else if (budget > 0) {
+    const pct = contingency.amount / budget;
+    if (pct < 0.05 || pct > 0.15) {
+      findings.push({
+        code: "CONTINGENCY_RANGE",
+        severity: "minor",
+        area: "budget",
+        message: `Contingency is ${(pct * 100).toFixed(1)}% of budget; 5-10% is the sane range.`,
+      });
+    }
+  }
+  const perGuest = budget / Math.max(1, guests);
+  if (perGuest < 50) {
+    findings.push({
+      code: "PER_GUEST_LOW",
+      severity: "major",
+      area: "feasibility",
+      message: `Budget works out to under 50 per guest (${Math.round(perGuest)}), which is not realistic for food and venue.`,
+    });
+  }
+  return findings;
+}
+
+export function validateSchedule(items: ScheduleItem[]): ValidatorFinding[] {
+  const findings: ValidatorFinding[] = [];
+  const sorted = [...items].sort((a, b) => toMinutes(a.start) - toMinutes(b.start));
+  for (const it of sorted) {
+    const s = toMinutes(it.start);
+    const e = toMinutes(it.end);
+    if (e <= s) {
+      findings.push({
+        code: "SLOT_INVERTED",
+        severity: "critical",
+        area: "schedule",
+        message: `"${it.title}" ends (${it.end}) at or before it starts (${it.start}).`,
+      });
+    }
+    if (s < DAY_START || e > DAY_END) {
+      findings.push({
+        code: "OUTSIDE_DAY",
+        severity: "major",
+        area: "schedule",
+        message: `"${it.title}" (${it.start}-${it.end}) falls outside a sane event day (05:00-24:00).`,
+      });
+    }
+  }
+  for (let i = 1; i < sorted.length; i++) {
+    const prev = sorted[i - 1];
+    const cur = sorted[i];
+    if (toMinutes(cur.start) < toMinutes(prev.end)) {
+      findings.push({
+        code: "OVERLAP",
+        severity: "critical",
+        area: "schedule",
+        message: `"${cur.title}" (${cur.start}-${cur.end}) overlaps "${prev.title}" (${prev.start}-${prev.end}).`,
+      });
+    }
+  }
+  if (sorted.length > 0) {
+    const span = toMinutes(sorted[sorted.length - 1].end) - toMinutes(sorted[0].start);
+    if (span > MAX_SPAN) {
+      findings.push({
+        code: "DAY_TOO_LONG",
+        severity: "minor",
+        area: "schedule",
+        message: `The plan spans ${Math.round(span / 60)} hours. Guests and vendors rarely hold past 18 hours.`,
+      });
+    }
+    const first = sorted[0];
+    if (!/setup|set-up|arrangement|decor|sound check|rehearsal|prep/i.test(first.title)) {
+      findings.push({
+        code: "NO_SETUP_BUFFER",
+        severity: "major",
+        area: "schedule",
+        message: "The day starts without a setup or preparation block.",
+      });
+    }
+    const last = sorted[sorted.length - 1];
+    if (!/teardown|clean|wrap|wind|close|pack/i.test(last.title)) {
+      findings.push({
+        code: "NO_TEARDOWN",
+        severity: "minor",
+        area: "schedule",
+        message: "The day ends without a teardown or cleanup block.",
+      });
+    }
+  }
+  return findings;
+}
+
+const REQUIRED_CHECKLIST = [
+  { key: "venue", match: /venue|hall|location|booking|space/i },
+  { key: "food", match: /food|cater|snack|meal|cake|drink|water/i },
+  { key: "permissions", match: /permission|permit|approval|license|noc/i },
+  { key: "safety", match: /safety|first.?aid|medical|emergency|security/i },
+  { key: "contingency", match: /contingency|backup|plan.?b|rain|fallback/i },
+];
+
+export function validateChecklist(items: ChecklistItem[], eventDate: string): ValidatorFinding[] {
+  const findings: ValidatorFinding[] = [];
+  for (const req of REQUIRED_CHECKLIST) {
+    const covered = items.some((it) => req.match.test(it.category) || req.match.test(it.task));
+    if (!covered) {
+      findings.push({
+        code: "MISSING_CATEGORY",
+        severity: "major",
+        area: "checklist",
+        message: `No checklist item covers "${req.key}". This is one of the classic forgotten items.`,
+      });
+    }
+  }
+  for (const it of items) {
+    if (it.phase !== "after" && it.due > eventDate) {
+      findings.push({
+        code: "DUE_AFTER_EVENT",
+        severity: "critical",
+        area: "checklist",
+        message: `"${it.task}" is due ${it.due}, after the event date ${eventDate}.`,
+      });
+    }
+    if (it.phase === "after" && it.due < eventDate) {
+      findings.push({
+        code: "AFTER_DUE_BEFORE_EVENT",
+        severity: "minor",
+        area: "checklist",
+        message: `Post-event task "${it.task}" is dated before the event.`,
+      });
+    }
+  }
+  return findings;
+}
+
+export function validatePlan(
+  plan: { schedule: ScheduleItem[]; budget: BudgetLine[]; checklist: ChecklistItem[] },
+  input: PlanInput,
+): ValidatorFinding[] {
+  return [
+    ...validateBudget(plan.budget, input.budget, input.guests),
+    ...validateSchedule(plan.schedule),
+    ...validateChecklist(plan.checklist, input.date),
+  ];
+}
+
+/** Deterministic repair: make the budget sum exact by adjusting the largest non-contingency line. */
+export function repairBudgetSum(lines: BudgetLine[], budget: number): BudgetLine[] {
+  const sum = lines.reduce((a, l) => a + l.amount, 0);
+  if (sum === budget || lines.length === 0) return lines;
+  const fixed = lines.map((l) => ({ ...l }));
+  const target = fixed.reduce(
+    (best, l, i) => (/contingency/i.test(l.category) ? best : l.amount > fixed[best].amount ? i : best),
+    0,
+  );
+  fixed[target].amount = Math.max(0, fixed[target].amount + (budget - sum));
+  return fixed;
+}
+
+/** Deterministic repair: shift overlapping slots later so no two overlap. */
+export function repairOverlaps(items: ScheduleItem[]): ScheduleItem[] {
+  const sorted = [...items].sort((a, b) => toMinutes(a.start) - toMinutes(b.start));
+  const out: ScheduleItem[] = [];
+  for (const it of sorted) {
+    const s = toMinutes(it.start);
+    let e = toMinutes(it.end);
+    if (e <= s) e = s + 30;
+    if (out.length > 0) {
+      const prevEnd = toMinutes(out[out.length - 1].end);
+      if (s < prevEnd) {
+        const dur = e - s;
+        const ns = prevEnd;
+        e = ns + dur;
+        out.push({ ...it, start: toHHMM(ns), end: toHHMM(Math.min(e, DAY_END)) });
+        continue;
+      }
+    }
+    out.push({ ...it, end: toHHMM(Math.min(e, DAY_END)) });
+  }
+  return out;
+}
