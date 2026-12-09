@@ -10,6 +10,9 @@
     },
     "api/review.ts": {
       "maxDuration": 30
+    },
+    "api/budget-rework.ts": {
+      "maxDuration": 30
     }
   },
   "headers": [

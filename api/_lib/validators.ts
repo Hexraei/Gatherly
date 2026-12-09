@@ -61,6 +61,24 @@ export function validateBudget(
       });
     }
   }
+  for (const l of lines) {
+    if (l.min !== undefined && l.amount < l.min) {
+      findings.push({
+        code: "BUDGET_BELOW_MIN",
+        severity: "major",
+        area: "budget",
+        message: `${l.category} at ${l.amount} is below its floor of ${l.min}.`,
+      });
+    }
+    if (l.target !== undefined && l.amount > l.target) {
+      findings.push({
+        code: "BUDGET_ABOVE_TARGET",
+        severity: "minor",
+        area: "budget",
+        message: `${l.category} at ${l.amount} is above its target of ${l.target}.`,
+      });
+    }
+  }
   const contingency = lines.find((l) => /contingency|buffer|emergency/i.test(l.category));
   if (!contingency) {
     findings.push({

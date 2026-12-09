@@ -42,6 +42,9 @@ export type ScheduleItem = z.infer<typeof ScheduleItemSchema>;
 export const BudgetLineSchema = z.object({
   category: z.string().min(1).max(60),
   amount: z.number().int().nonnegative(),
+  // Optional planning band: amount should sit between min and target where given.
+  min: z.number().int().nonnegative().optional(),
+  target: z.number().int().nonnegative().optional(),
   notes: z.string().max(200).optional(),
 });
 export type BudgetLine = z.infer<typeof BudgetLineSchema>;
