@@ -1,6 +1,18 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { Bot, CalendarClock, ClipboardList, ListChecks, LayoutDashboard, Pencil, Plus, ShieldAlert, Wallet } from "lucide-react";
+import {
+  Bot,
+  CalendarClock,
+  CalendarPlus,
+  ClipboardList,
+  ListChecks,
+  LayoutDashboard,
+  Pencil,
+  Plus,
+  ShieldAlert,
+  Wallet,
+} from "lucide-react";
 import type { Plan, PlanInputPayload, PlanResult, TraceEvent } from "../lib/api";
+import { download, toICS } from "../lib/export";
 import { setAmount } from "../lib/plan-edit";
 import { planTitle } from "./SavedPlans";
 import BudgetChart from "./BudgetChart";
@@ -72,6 +84,9 @@ export default function ResultShell({
         <div className="actions">
           <button className="btn" onClick={() => onView("runsheet")}>
             <ClipboardList size={16} strokeWidth={1.5} aria-hidden="true" /> Open run sheet
+          </button>
+          <button className="btn" onClick={() => download("event-schedule.ics", toICS(plan, input), "text/calendar")}>
+            <CalendarPlus size={16} strokeWidth={1.5} aria-hidden="true" /> Add schedule to calendar (.ics)
           </button>
         </div>
         <Timeline

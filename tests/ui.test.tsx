@@ -165,6 +165,36 @@ describe("editing and re-check", () => {
     expect(onPlanChange.mock.calls[0][0].budget[0].amount).toBe(700);
   });
 
+  it("offers the schedule as a calendar file on the Schedule tab", async () => {
+    const { default: ResultShell } = await import("../src/components/ResultShell");
+    const exported: Blob[] = [];
+    vi.stubGlobal("URL", { ...URL, createObjectURL: (b: Blob) => (exported.push(b), "blob:x"), revokeObjectURL: () => {} });
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    render(
+      <ResultShell
+        result={result}
+        input={input}
+        original={plan}
+        events={[]}
+        view="timeline"
+        onView={() => {}}
+        onPlanChange={() => {}}
+        onNew={() => {}}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /add schedule to calendar/i }));
+    expect(exported).toHaveLength(1);
+    expect(exported[0].type).toContain("text/calendar");
+    const body = await new Promise<string>((resolve) => {
+      const r = new FileReader();
+      r.onload = () => resolve(String(r.result));
+      r.readAsText(exported[0]);
+    });
+    expect(body).toContain("BEGIN:VEVENT");
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
   it("shows the over-budget warning for drifted lines", async () => {
     const { default: ResultShell } = await import("../src/components/ResultShell");
     const drifted = {
