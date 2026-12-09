@@ -54,7 +54,7 @@ export function workhorsePrompt(
   issuesToFix: string,
 ): string {
   const rules: Record<string, string> = {
-    schedule: `Hard rules: times are 24h HH:MM. Every slot ends after it starts. No two slots overlap. First slot is setup/prep, last slot is teardown/cleanup. Keep the day within 05:00-24:00 and total span under 18 hours. Give each slot an owner role (e.g. "Host", "AV lead", "Caterer").
+    schedule: `Hard rules: times are 24h HH:MM. Every slot ends after it starts. No two slots overlap. First slot is setup/prep, last slot is teardown/cleanup. Keep the day within 05:00-24:00 and total span under 18 hours. Give each slot an owner role (e.g. "Host", "AV lead", "Caterer"). For a wedding, the ceremony itself runs 90-120 minutes.
 Return JSON: {"schedule": [{"start","end","title","owner","notes?"}]}.`,
     budget: `Hard rules: amounts are integers in ${input.currency}. Lines MUST sum to exactly ${input.budget}. Include a contingency line of 5-10% of the budget. 4-8 categories that fit this event type. Per-guest spend must be realistic for ${input.guests} guests.
 Return JSON: {"budget": [{"category","amount","notes?"}]}.`,

@@ -75,9 +75,9 @@ export const IssueSchema = z.object({
 export type Issue = z.infer<typeof IssueSchema>;
 
 export const StepSchema = z.object({
-  id: z.string().min(1).max(40),
-  title: z.string().min(1).max(80),
-  goal: z.string().min(1).max(300),
+  id: z.string().min(1).max(60),
+  title: z.string().min(1).max(120),
+  goal: z.string().min(1).max(600),
   dependsOn: z.array(z.string()).default([]),
 });
 export type Step = z.infer<typeof StepSchema>;

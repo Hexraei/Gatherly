@@ -287,6 +287,11 @@ async function critiqueRound(ctx: Ctx, plan: Plan, round: number): Promise<Criti
   return { issues, blocking, affected };
 }
 
+function doneMessage(rounds: number, remaining: number): string {
+  if (rounds === 0 && remaining === 0) return "Plan ready; automated checks were clean on the first draft.";
+  return `Plan ready after ${rounds} fix round(s)${remaining ? `; ${remaining} issue(s) left for the organiser` : ""}.`;
+}
+
 function buildSummary(plan: Plan, input: PlanInput, rounds: number, remainingCount: number): string {
   const symbols: Record<string, string> = { INR: "\u20B9", USD: "$", EUR: "\u20AC", GBP: "\u00A3" };
   const sym = symbols[input.currency] ?? input.currency + " ";
@@ -386,7 +391,7 @@ export async function orchestrate(input: PlanInput, deps: OrchestrateDeps): Prom
     emit({
       agent: "system",
       kind: "done",
-      message: `Plan ready after ${round} fix round(s)${remaining.length ? `; ${remaining.length} issue(s) left for the organiser` : ""}.`,
+      message: doneMessage(round, remaining.length),
       round,
     });
     return { plan, trace, risks, source: "gemini", rounds: round, demoSeeded };
