@@ -31,7 +31,7 @@ jobs:
           if git ls-files | grep -E '(^|/)\.env' | grep -v '.env.example'; then
             echo "An env file is checked in" && exit 1
           fi
-          if git ls-files | grep -E '(^|/)[^/]+$' | xargs -I{} du -k {} | awk '$1 > 8192 {print; bad=1} END {exit bad}'; then
+          if ! git ls-files | grep -E '(^|/)[^/]+$' | xargs -I{} du -k {} | awk '$1 > 8192 {print; bad=1} END {exit bad}'; then
             echo "A file over 8 MB is checked in" && exit 1
           fi
           if grep -RInE 'AIza[0-9A-Za-z_-]{20,}|ghp_[0-9A-Za-z]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY' --exclude-dir=node_modules --exclude-dir=dist .; then
