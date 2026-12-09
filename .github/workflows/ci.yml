@@ -16,7 +16,7 @@ jobs:
       - run: npm ci
       - run: npx tsc --noEmit
       - run: npx eslint . --max-warnings 0
-      - run: npx vitest run
+      - run: npx vitest run --coverage
       - run: npm run build
       - run: npm audit --audit-level=high
       - name: Repo guard

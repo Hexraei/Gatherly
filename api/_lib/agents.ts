@@ -1,4 +1,3 @@
-import { z } from "zod";
 import { RESPONSE_SCHEMAS, devilsAdvocatePrompt, mastermindPrompt, workhorsePrompt } from "./prompts.js";
 import type { PlanInput } from "./schemas.js";
 
@@ -19,7 +18,7 @@ export interface CallModelOptions {
 
 export class ModelError extends Error {}
 
-function extractJson(text: string): unknown {
+export function extractJson(text: string): unknown {
   let t = text.trim();
   const fence = t.match(/```(?:json)?\s*([\s\S]*?)```/);
   if (fence) t = fence[1].trim();
@@ -75,7 +74,7 @@ export async function callModel(
 ): Promise<unknown> {
   const keys = opts.apiKeys.filter(Boolean);
   if (keys.length === 0) throw new ModelError("no_api_key");
-  const timeoutMs = opts.timeoutMs ?? 25_000;
+  const timeoutMs = opts.timeoutMs ?? 15_000;
   const retries = opts.retries ?? 1;
   const model = opts.model ?? MODELS.workhorse;
   let lastErr: unknown = null;
@@ -85,14 +84,14 @@ export async function callModel(
       return await callGeminiOnce(prompt, schemaName, key, model, timeoutMs);
     } catch (err) {
       lastErr = err;
-      if (err instanceof ModelError && !err.message.startsWith("rate_limited") && attempt >= retries) break;
+      const limited = err instanceof ModelError && err.message.startsWith("rate_limited");
+      if (limited && attempt < retries) {
+        // Back off before hitting the backup key: 1s, then 2s.
+        await new Promise((r) => setTimeout(r, 1000 * (attempt + 1)));
+      }
     }
   }
   throw lastErr instanceof Error ? lastErr : new ModelError("model_failed");
-}
-
-export function parseWith<S extends z.ZodTypeAny>(schema: S, value: unknown): z.output<S> {
-  return schema.parse(value);
 }
 
 export function buildPrompt(

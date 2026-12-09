@@ -1,5 +1,5 @@
 import type { BudgetLine, ChecklistItem, Plan, PlanInput, ScheduleItem } from "./schemas.js";
-import { toHHMM, toMinutes } from "./validators.js";
+import { toHHMM, toMinutes, todayStr } from "./validators.js";
 
 /**
  * Deterministic planner. Rule-based, no model. Used when the model is
@@ -151,16 +151,32 @@ function profileFor(input: PlanInput): EventProfile {
   return PROFILES[input.eventType] ?? PROFILES.workshop;
 }
 
-export function fallbackPlan(input: PlanInput): Plan {
+export function fallbackPlan(input: PlanInput, today: string = todayStr()): Plan {
   const profile = profileFor(input);
-  const startMin = input.startTime ? toMinutes(input.startTime) : toMinutes(profile.defaultStart);
+  const DAY_START = 5 * 60;
+  const DAY_END = 1439; // 23:59
+  // startTime is the EVENT start: setup finishes by then, the program follows.
+  const eventStart = Math.max(
+    DAY_START + 60,
+    Math.min(input.startTime ? toMinutes(input.startTime) : toMinutes(profile.defaultStart), 22 * 60),
+  );
+  const [setupItem, ...program] = profile.program;
+  const programTotal = program.reduce((a, [, m]) => a + m, 0);
+  const scale = Math.min(1, (DAY_END - eventStart) / programTotal);
+  const setupDur = Math.max(15, Math.floor(setupItem[1] * scale));
+  const setupStart = Math.max(DAY_START, eventStart - setupDur);
 
-  let cursor = startMin;
-  const schedule: ScheduleItem[] = profile.program.map(([title, mins, owner]) => {
-    const s = cursor;
-    cursor += mins;
-    return { start: toHHMM(s), end: toHHMM(cursor), title, owner };
-  });
+  const schedule: ScheduleItem[] = [
+    { start: toHHMM(setupStart), end: toHHMM(eventStart), title: setupItem[0], owner: setupItem[2] },
+  ];
+  let cursor = eventStart;
+  for (const [title, mins, owner] of program) {
+    const dur = Math.max(15, Math.floor(mins * scale));
+    if (cursor >= DAY_END) break;
+    const e = Math.min(DAY_END, cursor + dur);
+    schedule.push({ start: toHHMM(cursor), end: toHHMM(e), title, owner });
+    cursor = e;
+  }
 
   const budget: BudgetLine[] = [];
   let allocated = 0;
@@ -171,17 +187,20 @@ export function fallbackPlan(input: PlanInput): Plan {
     budget.push({ category, amount });
   });
 
+  // Scale "before" deadlines to the real lead time: never in the past, never after the event.
+  const leadDays = Math.max(0, Math.round((Date.parse(input.date) - Date.parse(today)) / 86400000));
+  const dueBefore = (offset: number) => shiftDate(input.date, -Math.min(offset, leadDays));
   const checklist: ChecklistItem[] = [
-    { task: "Fix the venue and confirm the booking", phase: "before", due: shiftDate(input.date, -21), priority: "high", category: "venue" },
-    { task: "Finalise catering for " + input.guests + " guests", phase: "before", due: shiftDate(input.date, -10), priority: "high", category: "food" },
-    { task: "Collect all permissions and approvals", phase: "before", due: shiftDate(input.date, -14), priority: "high", category: "permissions" },
-    { task: "Build a contingency plan (weather, vendors, power)", phase: "before", due: shiftDate(input.date, -7), priority: "high", category: "contingency" },
-    { task: "Send invitations or announcements", phase: "before", due: shiftDate(input.date, -14), priority: "medium", category: "guests" },
-    { task: "Reconfirm every vendor 48 hours before", phase: "before", due: shiftDate(input.date, -2), priority: "high", category: "vendors" },
+    { task: "Fix the venue and confirm the booking", phase: "before", due: dueBefore(21), priority: "high", category: "venue" },
+    { task: "Finalise catering for " + input.guests + " guests", phase: "before", due: dueBefore(10), priority: "high", category: "food" },
+    { task: "Collect all permissions and approvals", phase: "before", due: dueBefore(14), priority: "high", category: "permissions" },
+    { task: "Build a contingency plan (weather, vendors, power)", phase: "before", due: dueBefore(7), priority: "high", category: "contingency" },
+    { task: "Send invitations or announcements", phase: "before", due: dueBefore(14), priority: "medium", category: "guests" },
+    { task: "Reconfirm every vendor 48 hours before", phase: "before", due: dueBefore(2), priority: "high", category: "vendors" },
     ...profile.extraChecklist.map(([task, priority, category]) => ({
       task,
       phase: "before" as const,
-      due: shiftDate(input.date, -7),
+      due: dueBefore(7),
       priority,
       category,
     })),

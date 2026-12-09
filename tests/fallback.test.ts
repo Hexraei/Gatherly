@@ -37,7 +37,14 @@ describe("fallbackPlan", () => {
   });
   it("respects a preferred start time", () => {
     const plan = fallbackPlan({ ...baseInput, startTime: "18:00" });
-    expect(plan.schedule[0].start).toBe("18:00");
+    // setup block runs first and ends exactly at the event start time
+    const setup = plan.schedule[0];
+    expect(setup.end).toBe("18:00");
+    expect(plan.schedule[1].start).toBe("18:00");
+    // nothing wraps past midnight
+    for (const slot of plan.schedule) {
+      expect(slot.start <= slot.end).toBe(true);
+    }
   });
   it("falls back to the workshop profile for other events", () => {
     const plan = fallbackPlan({ ...baseInput, eventType: "other", eventTypeOther: "Housewarming" });

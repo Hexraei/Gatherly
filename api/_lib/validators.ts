@@ -12,11 +12,16 @@ export function toMinutes(t: string): number {
   return h * 60 + m;
 }
 
+/** Minutes to HH:MM, clamped to the same day (00:00-23:59). Never wraps past midnight. */
 export function toHHMM(mins: number): string {
-  const m = ((mins % 1440) + 1440) % 1440;
+  const m = Math.max(0, Math.min(1439, Math.round(mins)));
   const h = Math.floor(m / 60);
   const mm = m % 60;
   return `${String(h).padStart(2, "0")}:${String(mm).padStart(2, "0")}`;
+}
+
+export function todayStr(): string {
+  return new Date().toISOString().slice(0, 10);
 }
 
 const DAY_START = 5 * 60; // 05:00
@@ -79,7 +84,7 @@ export function validateBudget(
   if (perGuest < 50) {
     findings.push({
       code: "PER_GUEST_LOW",
-      severity: "major",
+      severity: "critical",
       area: "feasibility",
       message: `Budget works out to under 50 per guest (${Math.round(perGuest)}), which is not realistic for food and venue.`,
     });
@@ -162,8 +167,18 @@ const REQUIRED_CHECKLIST = [
   { key: "contingency", match: /contingency|backup|plan.?b|rain|fallback/i },
 ];
 
-export function validateChecklist(items: ChecklistItem[], eventDate: string): ValidatorFinding[] {
+export function validateChecklist(items: ChecklistItem[], eventDate: string, today: string = todayStr()): ValidatorFinding[] {
   const findings: ValidatorFinding[] = [];
+  for (const it of items) {
+    if (it.due < today) {
+      findings.push({
+        code: "DUE_IN_PAST",
+        severity: "major",
+        area: "checklist",
+        message: `"${it.task}" is due ${it.due}, which is already in the past.`,
+      });
+    }
+  }
   for (const req of REQUIRED_CHECKLIST) {
     const covered = items.some((it) => req.match.test(it.category) || req.match.test(it.task));
     if (!covered) {
@@ -199,12 +214,28 @@ export function validateChecklist(items: ChecklistItem[], eventDate: string): Va
 export function validatePlan(
   plan: { schedule: ScheduleItem[]; budget: BudgetLine[]; checklist: ChecklistItem[] },
   input: PlanInput,
+  today?: string,
 ): ValidatorFinding[] {
   return [
     ...validateBudget(plan.budget, input.budget, input.guests),
     ...validateSchedule(plan.schedule),
-    ...validateChecklist(plan.checklist, input.date),
+    ...validateChecklist(plan.checklist, input.date, today),
   ];
+}
+
+/** Deterministic repair: clamp checklist due dates into a possible window.
+ * before/day_of tasks land in [today, eventDate], after tasks on or after the event. */
+export function repairChecklistDates(items: ChecklistItem[], eventDate: string, today: string = todayStr()): ChecklistItem[] {
+  return items.map((it) => {
+    let due = it.due;
+    if (it.phase === "after") {
+      if (due < eventDate) due = eventDate;
+    } else {
+      if (due < today) due = today;
+      if (due > eventDate) due = eventDate;
+    }
+    return { ...it, due };
+  });
 }
 
 /** Deterministic repair: make the budget sum exact by adjusting the largest non-contingency line. */
@@ -218,6 +249,28 @@ export function repairBudgetSum(lines: BudgetLine[], budget: number): BudgetLine
   );
   fixed[target].amount = Math.max(0, fixed[target].amount + (budget - sum));
   return fixed;
+}
+
+/** Deterministic repair: rebuild the schedule so it is ordered, inside
+ * 05:00-23:59, non-overlapping and at least 15 minutes per slot. Durations
+ * are compressed proportionally when the program does not fit the day. */
+export function reflowSchedule(items: ScheduleItem[]): ScheduleItem[] {
+  if (items.length === 0) return items;
+  const sorted = [...items].sort((a, b) => toMinutes(a.start) - toMinutes(b.start));
+  const durations = sorted.map((it) => Math.max(15, toMinutes(it.end) - toMinutes(it.start)));
+  const total = durations.reduce((a, d) => a + d, 0);
+  const firstStart = toMinutes(sorted[0].start);
+  const startAt = Math.max(DAY_START, Math.min(firstStart, DAY_END - 15 * sorted.length));
+  const available = DAY_END - startAt;
+  const scale = total > available ? available / total : 1;
+  let cursor = startAt;
+  return sorted.map((it, i) => {
+    const dur = Math.max(15, Math.floor(durations[i] * scale));
+    const s = Math.min(cursor, DAY_END - 15);
+    const e = Math.min(DAY_END, s + dur);
+    cursor = e;
+    return { ...it, start: toHHMM(s), end: toHHMM(e) };
+  });
 }
 
 /** Deterministic repair: shift overlapping slots later so no two overlap. */

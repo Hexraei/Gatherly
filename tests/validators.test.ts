@@ -37,8 +37,9 @@ describe("toMinutes/toHHMM", () => {
     expect(toMinutes("09:30")).toBe(570);
     expect(toHHMM(570)).toBe("09:30");
   });
-  it("wraps past midnight", () => {
-    expect(toHHMM(1450)).toBe("00:10");
+  it("clamps at 23:59 instead of wrapping past midnight", () => {
+    expect(toHHMM(1450)).toBe("23:59");
+    expect(toHHMM(-30)).toBe("00:00");
   });
 });
 

@@ -9,8 +9,7 @@ const WINDOW_MS = 60_000;
 const MAX_REQUESTS = 10;
 const hits = new Map<string, { count: number; resetAt: number }>();
 
-export function rateLimit(ip: string): { allowed: boolean; retryAfterSeconds: number } {
-  const now = Date.now();
+export function rateLimit(ip: string, now: number = Date.now()): { allowed: boolean; retryAfterSeconds: number } {
   const rec = hits.get(ip);
   if (!rec || rec.resetAt < now) {
     hits.set(ip, { count: 1, resetAt: now + WINDOW_MS });
@@ -29,20 +28,20 @@ const CACHE_TTL_MS = 30 * 60_000;
 const CACHE_MAX = 50;
 const cache = new Map<string, { at: number; body: string }>();
 
-export function cacheGet(key: string): string | null {
+export function cacheGet(key: string, now: number = Date.now()): string | null {
   const rec = cache.get(key);
   if (!rec) return null;
-  if (Date.now() - rec.at > CACHE_TTL_MS) {
+  if (now - rec.at > CACHE_TTL_MS) {
     cache.delete(key);
     return null;
   }
   return rec.body;
 }
 
-export function cacheSet(key: string, body: string): void {
+export function cacheSet(key: string, body: string, now: number = Date.now()): void {
   if (cache.size >= CACHE_MAX) {
     const oldest = cache.keys().next().value;
     if (oldest !== undefined) cache.delete(oldest);
   }
-  cache.set(key, { at: Date.now(), body });
+  cache.set(key, { at: now, body });
 }

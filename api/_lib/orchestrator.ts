@@ -1,4 +1,5 @@
-import { buildPrompt, callModel, ModelError, parseWith } from "./agents.js";
+import { buildPrompt, callModel } from "./agents.js";
+import { logEvent } from "./log.js";
 import {
   IssuesResponseSchema,
   PlanSchema,
@@ -10,8 +11,9 @@ import {
 } from "./schemas.js";
 import { fallbackPlan } from "./fallback.js";
 import {
+  reflowSchedule,
   repairBudgetSum,
-  repairOverlaps,
+  repairChecklistDates,
   validatePlan,
   type ValidatorFinding,
 } from "./validators.js";
@@ -50,25 +52,55 @@ export interface OrchestrateDeps {
   now?: () => number;
   callModelFn?: typeof callModel;
   onEvent?: (e: TraceEvent) => void;
+  deadlineMs?: number;
 }
 
 const MAX_ROUNDS = 3;
+const DEFAULT_DEADLINE_MS = 40_000;
+const CALL_TIMEOUT_MS = 15_000;
+const ROUND_MIN_TIME_MS = 12_000;
+
+type Emit = (e: Omit<TraceEvent, "t">) => void;
+type Deliverable = "schedule" | "budget" | "checklist";
+const DELIVERABLES: Deliverable[] = ["schedule", "budget", "checklist"];
+
+interface Ctx {
+  input: PlanInput;
+  deps: OrchestrateDeps;
+  emit: Emit;
+  startedAt: number;
+  deadlineMs: number;
+  callModelFn: typeof callModel;
+}
+
+function isRecord(v: unknown): v is Record<string, unknown> {
+  return typeof v === "object" && v !== null && !Array.isArray(v);
+}
+
+function errReason(err: unknown): string {
+  return err instanceof Error ? err.message.slice(0, 200) : "unknown";
+}
+
+function timeLeftMs(ctx: Ctx): number {
+  return ctx.deadlineMs - ((ctx.deps.now ?? Date.now)() - ctx.startedAt);
+}
+
+function callTimeoutMs(ctx: Ctx): number {
+  return Math.max(4_000, Math.min(CALL_TIMEOUT_MS, timeLeftMs(ctx) - 2_000));
+}
 
 /** Inject deliberate mistakes so judges can watch the Devil's Advocate catch them. */
 export function seedErrors(plan: Plan, input: PlanInput): Plan {
   const p: Plan = JSON.parse(JSON.stringify(plan));
-  // 1. Overspend: inflate the biggest non-contingency line.
   const idx = p.budget.reduce(
     (best, l, i) => (/contingency/i.test(l.category) ? best : l.amount > p.budget[best].amount ? i : best),
     0,
   );
   p.budget[idx].amount += Math.max(1, Math.round(input.budget * 0.18));
-  // 2. Clashing timings: make the second slot overlap the first.
   if (p.schedule.length >= 2) {
     p.schedule.sort((a, b) => a.start.localeCompare(b.start));
     p.schedule[1].start = p.schedule[0].start;
   }
-  // 3. Forgotten item: drop safety/first-aid items.
   p.checklist = p.checklist.filter((c) => !/safety|first.?aid|medical/i.test(c.category + " " + c.task));
   return p;
 }
@@ -78,46 +110,231 @@ function fmtFindings(findings: ValidatorFinding[]): string {
   return findings.map((f) => `[${f.severity}] ${f.message}`).join("\n");
 }
 
+function defaultSteps(): Step[] {
+  return [
+    { id: "schedule", title: "Draft the schedule", goal: "Timeline with setup and teardown, no overlaps.", dependsOn: [] },
+    { id: "budget", title: "Split the budget", goal: "Categories summing exactly to the budget with contingency.", dependsOn: [] },
+    { id: "checklist", title: "Build the checklist", goal: "Before, day-of and after tasks covering venue, food, permissions, safety, contingency.", dependsOn: [] },
+  ];
+}
+
+function stepFor(steps: Step[], d: Deliverable): Step {
+  return steps.find((s) => s.id === d || s.title.toLowerCase().includes(d)) ?? { id: d, title: `Produce the ${d}`, goal: `Produce the ${d}.`, dependsOn: [] };
+}
+
+async function mastermindPlan(ctx: Ctx): Promise<Step[]> {
+  const m = buildPrompt("mastermind", ctx.input, {});
+  try {
+    const raw = await ctx.callModelFn(m.prompt, m.schemaName, {
+      apiKeys: ctx.deps.apiKeys,
+      model: m.model,
+      timeoutMs: callTimeoutMs(ctx),
+    });
+    const steps = StepsResponseSchema.parse(raw).steps;
+    ctx.emit({ agent: "mastermind", kind: "plan", message: `Plan: ${steps.map((s) => s.title).join(" -> ")}`, round: 0 });
+    return steps;
+  } catch (err) {
+    logEvent("agent_error", { agent: "mastermind", reason: errReason(err) });
+    ctx.emit({ agent: "mastermind", kind: "error", message: "Mastermind output failed validation; using the standard step list.", round: 0 });
+    return defaultSteps();
+  }
+}
+
+async function callWorkhorse(
+  ctx: Ctx,
+  goal: string,
+  deliverable: Deliverable,
+  prior: string,
+  issuesToFix: string,
+  round: number,
+): Promise<Partial<Plan>> {
+  const p = buildPrompt("workhorse", ctx.input, { stepGoal: goal, deliverable, prior, issuesToFix });
+  const raw = await ctx.callModelFn(p.prompt, p.schemaName, {
+    apiKeys: ctx.deps.apiKeys,
+    model: p.model,
+    timeoutMs: callTimeoutMs(ctx),
+  });
+  const obj = isRecord(raw) ? raw : {};
+  const partial: Partial<Plan> = {};
+  if (deliverable === "schedule") partial.schedule = PlanSchema.shape.schedule.parse(obj.schedule ?? raw);
+  if (deliverable === "budget") partial.budget = PlanSchema.shape.budget.parse(obj.budget ?? raw);
+  if (deliverable === "checklist") partial.checklist = PlanSchema.shape.checklist.parse(obj.checklist ?? raw);
+  ctx.emit({ agent: "workhorse", kind: "draft", message: `Workhorse drafted the ${deliverable}.`, round });
+  return partial;
+}
+
+/** Draft one deliverable; on failure, feed the error back to the model once before giving up. */
+async function draftDeliverable(
+  ctx: Ctx,
+  step: Step,
+  deliverable: Deliverable,
+  prior: string,
+  issuesToFix: string,
+  round: number,
+): Promise<Partial<Plan>> {
+  const goal = `${step.title}: ${step.goal}`;
+  try {
+    return await callWorkhorse(ctx, goal, deliverable, prior, issuesToFix, round);
+  } catch (firstErr) {
+    try {
+      const fixNote =
+        (issuesToFix ? issuesToFix + "\n" : "") +
+        `Your previous output failed schema validation (${errReason(firstErr)}). Return only corrected JSON for the same schema.`;
+      return await callWorkhorse(ctx, goal, deliverable, prior, fixNote, round);
+    } catch (secondErr) {
+      logEvent("agent_error", { agent: "workhorse", reason: `${deliverable}: ${errReason(secondErr)}` });
+      ctx.emit({
+        agent: "workhorse",
+        kind: "error",
+        message: `Workhorse ${deliverable} failed validation twice; ${prior !== "{}" ? "keeping previous draft" : "used a deterministic draft"}.`,
+        round,
+      });
+      return {};
+    }
+  }
+}
+
+/** Run drafts in parallel, merge partials, fill gaps with the deterministic planner. */
+async function draftPlan(
+  ctx: Ctx,
+  steps: Step[],
+  deliverables: Deliverable[],
+  plan: Plan,
+  issuesToFix: string,
+  round: number,
+): Promise<void> {
+  const prior = JSON.stringify({
+    schedule: plan.schedule.length ? plan.schedule : undefined,
+    budget: plan.budget.length ? plan.budget : undefined,
+    checklist: plan.checklist.length ? plan.checklist : undefined,
+  });
+  const partials = await Promise.all(
+    deliverables.map((d) => draftDeliverable(ctx, stepFor(steps, d), d, prior, issuesToFix, round)),
+  );
+  for (const part of partials) {
+    if (part.schedule) plan.schedule = part.schedule;
+    if (part.budget) plan.budget = part.budget;
+    if (part.checklist) plan.checklist = part.checklist;
+  }
+  if (!plan.schedule.length || !plan.budget.length || !plan.checklist.length) {
+    const fb = fallbackPlan(ctx.input);
+    if (!plan.schedule.length) plan.schedule = fb.schedule;
+    if (!plan.budget.length) plan.budget = fb.budget;
+    if (!plan.checklist.length) plan.checklist = fb.checklist;
+  }
+}
+
+/** Deterministic repairs after every drafting pass: exact sum, day-fit schedule, possible due dates. */
+function applyRepairs(ctx: Ctx, plan: Plan): void {
+  plan.budget = repairBudgetSum(plan.budget, ctx.input.budget);
+  plan.schedule = reflowSchedule(plan.schedule);
+  plan.checklist = repairChecklistDates(plan.checklist, ctx.input.date);
+}
+
+interface CritiqueResult {
+  issues: Issue[];
+  blocking: Issue[];
+  affected: Set<Deliverable>;
+}
+
+async function critiqueRound(ctx: Ctx, plan: Plan, round: number): Promise<CritiqueResult> {
+  const findings = validatePlan(plan, ctx.input);
+  ctx.emit({
+    agent: "devils_advocate",
+    kind: "validation",
+    message: findings.length === 0 ? "Automated checks are clean." : `Automated checks flagged ${findings.length} problem(s).`,
+    findings,
+    round,
+  });
+  let daIssues: Issue[] = [];
+  try {
+    const d = buildPrompt("devils_advocate", ctx.input, {
+      planJson: JSON.stringify(plan),
+      validatorReport: fmtFindings(findings),
+    });
+    const raw = await ctx.callModelFn(d.prompt, d.schemaName, {
+      apiKeys: ctx.deps.apiKeys,
+      model: d.model,
+      timeoutMs: callTimeoutMs(ctx),
+    });
+    daIssues = IssuesResponseSchema.parse(raw).issues;
+  } catch (err) {
+    logEvent("agent_error", { agent: "devils_advocate", reason: errReason(err) });
+  }
+  // Validator findings are ground truth; the Devil's Advocate adds judgement on top.
+  const validatorIssues: Issue[] = findings
+    .filter((f) => f.severity !== "minor")
+    .map((f) => ({ severity: f.severity, area: f.area, evidence: f.message, suggestedFix: "Correct the flagged item." }));
+  const issues = [...daIssues, ...validatorIssues.filter((v) => !daIssues.some((i) => i.evidence === v.evidence))];
+  const blocking = issues.filter((i) => i.severity !== "minor");
+  ctx.emit({
+    agent: "devils_advocate",
+    kind: "issues",
+    message: `Round ${round + 1}: ${issues.length} issue(s) found (${blocking.length} blocking).`,
+    issues,
+    round,
+  });
+  const affected = new Set<Deliverable>();
+  for (const f of findings) if (f.area !== "feasibility") affected.add(f.area as Deliverable);
+  for (const i of blocking) if (i.area === "budget" || i.area === "schedule" || i.area === "checklist") affected.add(i.area);
+  return { issues, blocking, affected };
+}
+
+function buildSummary(plan: Plan, input: PlanInput, rounds: number, remainingCount: number): string {
+  const symbols: Record<string, string> = { INR: "\u20B9", USD: "$", EUR: "\u20AC", GBP: "\u00A3" };
+  const sym = symbols[input.currency] ?? input.currency + " ";
+  const fmt = (n: number) => sym + n.toLocaleString("en-IN");
+  const type = input.eventType === "other" && input.eventTypeOther ? input.eventTypeOther : input.eventType.replace("_", " ");
+  const top = [...plan.budget]
+    .sort((a, b) => b.amount - a.amount)
+    .slice(0, 3)
+    .map((l) => `${l.category} ${fmt(l.amount)}`)
+    .join(", ");
+  const starts = plan.schedule.map((s) => s.start).sort();
+  const ends = plan.schedule.map((s) => s.end).sort();
+  let s =
+    `A ${type} for ${input.guests} guests on ${input.date}. Budget ${fmt(input.budget)} across ` +
+    `${plan.budget.length} lines (${top}). The schedule runs ${starts[0]} to ${ends[ends.length - 1]} ` +
+    `in ${plan.schedule.length} slots and the checklist has ${plan.checklist.length} tasks.`;
+  if (remainingCount === 0 && rounds === 0) s += " The Devil's Advocate found no blocking issues.";
+  else if (remainingCount === 0) s += ` Checked and fixed by the Devil's Advocate in ${rounds} round${rounds > 1 ? "s" : ""}.`;
+  else s += ` ${remainingCount} issue${remainingCount > 1 ? "s" : ""} left for the organiser after ${rounds} fix round${rounds > 1 ? "s" : ""}, see Risks.`;
+  return s;
+}
+
 export async function orchestrate(input: PlanInput, deps: OrchestrateDeps): Promise<OrchestrateResult> {
-  const callModelFn = deps.callModelFn ?? callModel;
-  const start = (deps.now ?? Date.now)();
+  const now = deps.now ?? Date.now;
+  const startedAt = now();
   const trace: TraceEvent[] = [];
-  const emit = (e: Omit<TraceEvent, "t">) => {
-    const ev = { ...e, t: ((deps.now ?? Date.now)() - start) } as TraceEvent;
+  const emit: Emit = (e) => {
+    const ev = { ...e, t: (deps.now ?? Date.now)() - startedAt } as TraceEvent;
     trace.push(ev);
     deps.onEvent?.(ev);
   };
-
-  if (deps.apiKeys.length === 0) {
-    emit({ agent: "system", kind: "fallback", message: "No model key configured. Using the deterministic offline planner." });
+  const fallbackResult = (reason: string): OrchestrateResult => {
+    emit({ agent: "system", kind: "fallback", message: reason });
     const plan = fallbackPlan(input);
     return { plan, trace, risks: [], source: "offline_fallback", rounds: 0, demoSeeded: false };
+  };
+  if (deps.apiKeys.length === 0) {
+    return fallbackResult("No model key configured. Using the deterministic offline planner.");
   }
-
+  const ctx: Ctx = {
+    input,
+    deps,
+    emit,
+    startedAt,
+    deadlineMs: deps.deadlineMs ?? DEFAULT_DEADLINE_MS,
+    callModelFn: deps.callModelFn ?? callModel,
+  };
   try {
-    // Round 0: Mastermind breaks the work down.
+    // Mastermind races ahead while Workhorse starts drafting with the standard steps.
     emit({ agent: "mastermind", kind: "start", message: "Mastermind is breaking the event into steps." });
-    const m = buildPrompt("mastermind", input, {});
-    let steps: Step[];
-    try {
-      const raw = await callModelFn(m.prompt, m.schemaName, { apiKeys: deps.apiKeys, model: m.model });
-      steps = parseWith(StepsResponseSchema, raw).steps;
-    } catch {
-      emit({ agent: "mastermind", kind: "error", message: "Mastermind output failed validation; using the standard step list." });
-      steps = defaultSteps();
-    }
-    emit({
-      agent: "mastermind",
-      kind: "plan",
-      message: `Plan: ${steps.map((s) => s.title).join(" -> ")}`,
-      round: 0,
-    });
-
-    // Workhorse drafts each deliverable.
-    const deliverables: Array<"schedule" | "budget" | "checklist"> = ["schedule", "budget", "checklist"];
+    const mastermindP = mastermindPlan(ctx);
     let plan: Plan = { summary: "", schedule: [], budget: [], checklist: [] };
-    await runWorkhorse(input, steps, deliverables, plan, "", deps, emit, callModelFn, 0);
-    plan.summary = await runSummary(input, plan, deps, callModelFn);
+    await draftPlan(ctx, defaultSteps(), DELIVERABLES, plan, "", 0);
+    const steps = await mastermindP;
+    applyRepairs(ctx, plan);
 
     let demoSeeded = false;
     if (input.demoMode) {
@@ -130,60 +347,22 @@ export async function orchestrate(input: PlanInput, deps: OrchestrateDeps): Prom
       });
     }
 
-    // Critique-fix rounds.
     let round = 0;
     let openIssues: Issue[] = [];
-    while (round < MAX_ROUNDS) {
-      const findings = validatePlan(plan, input);
-      emit({
-        agent: "devils_advocate",
-        kind: "validation",
-        message: findings.length === 0 ? "Automated checks are clean." : `Automated checks flagged ${findings.length} problem(s).`,
-        findings,
-        round,
-      });
-      const d = buildPrompt("devils_advocate", input, {
-        planJson: JSON.stringify(plan),
-        validatorReport: fmtFindings(findings),
-      });
-      let daIssues: Issue[] = [];
-      try {
-        const raw = await callModelFn(d.prompt, d.schemaName, { apiKeys: deps.apiKeys, model: d.model });
-        daIssues = parseWith(IssuesResponseSchema, raw).issues;
-      } catch {
-        daIssues = [];
-      }
-      // Validator findings are ground truth; the Devil's Advocate adds judgement on top.
-      const validatorIssues: Issue[] = findings
-        .filter((f) => f.severity !== "minor")
-        .map((f) => ({ severity: f.severity, area: f.area, evidence: f.message, suggestedFix: "Correct the flagged item." }));
-      openIssues = [...daIssues, ...validatorIssues.filter((v) => !daIssues.some((i) => i.evidence === v.evidence))];
-      const blocking = openIssues.filter((i) => i.severity !== "minor");
-      emit({
-        agent: "devils_advocate",
-        kind: "issues",
-        message: `Round ${round + 1}: ${openIssues.length} issue(s) found (${blocking.length} blocking).`,
-        issues: openIssues,
-        round,
-      });
-      if (blocking.length === 0) break;
-
-      // Targeted rework: re-draft affected deliverables, then deterministic repair.
+    while (round < MAX_ROUNDS && timeLeftMs(ctx) > ROUND_MIN_TIME_MS) {
+      const critique = await critiqueRound(ctx, plan, round);
+      openIssues = critique.issues;
+      if (critique.blocking.length === 0 || critique.affected.size === 0) break;
       round += 1;
-      const affected = new Set<"schedule" | "budget" | "checklist">();
-      for (const f of findings) if (f.area !== "feasibility") affected.add(f.area as "schedule" | "budget" | "checklist");
-      for (const i of blocking) if (i.area === "budget" || i.area === "schedule" || i.area === "checklist") affected.add(i.area);
-      if (affected.size === 0) break;
-      emit({
+      ctx.emit({
         agent: "workhorse",
         kind: "rework",
-        message: `Round ${round}: reworking ${[...affected].join(", ")} with the issue list.`,
+        message: `Round ${round}: reworking ${[...critique.affected].join(", ")} with the issue list.`,
         round,
       });
       const issueText = openIssues.map((i) => `[${i.severity}] ${i.evidence} -> fix: ${i.suggestedFix}`).join("\n");
-      await runWorkhorse(input, steps, [...affected], plan, issueText, deps, emit, callModelFn, round);
-      plan.budget = repairBudgetSum(plan.budget, input.budget);
-      plan.schedule = repairOverlaps(plan.schedule);
+      await draftPlan(ctx, steps, [...critique.affected], plan, issueText, round);
+      applyRepairs(ctx, plan);
     }
 
     const remaining = validatePlan(plan, input).filter((f) => f.severity !== "minor");
@@ -196,85 +375,16 @@ export async function orchestrate(input: PlanInput, deps: OrchestrateDeps): Prom
         suggestedFix: "Left for the organiser: could not be resolved automatically within 3 rounds.",
       })),
     ];
-    emit({ agent: "system", kind: "done", message: `Plan ready after ${round} fix round(s).`, round });
+    plan.summary = buildSummary(plan, input, round, remaining.length);
+    emit({
+      agent: "system",
+      kind: "done",
+      message: `Plan ready after ${round} fix round(s)${remaining.length ? `; ${remaining.length} issue(s) left for the organiser` : ""}.`,
+      round,
+    });
     return { plan, trace, risks, source: "gemini", rounds: round, demoSeeded };
   } catch (err) {
-    const msg = err instanceof ModelError ? err.message : "unexpected_error";
-    emit({ agent: "system", kind: "fallback", message: `Model unavailable (${msg}). Using the deterministic offline planner.` });
-    const plan = fallbackPlan(input);
-    return { plan, trace, risks: [], source: "offline_fallback", rounds: 0, demoSeeded: false };
+    logEvent("agent_error", { agent: "system", reason: errReason(err) });
+    return fallbackResult("The model was unavailable. Using the deterministic offline planner.");
   }
-}
-
-function defaultSteps(): Step[] {
-  return [
-    { id: "schedule", title: "Draft the schedule", goal: "Timeline with setup and teardown, no overlaps.", dependsOn: [] },
-    { id: "budget", title: "Split the budget", goal: "Categories summing exactly to the budget with contingency.", dependsOn: [] },
-    { id: "checklist", title: "Build the checklist", goal: "Before, day-of and after tasks covering venue, food, permissions, safety, contingency.", dependsOn: [] },
-  ];
-}
-
-async function runWorkhorse(
-  input: PlanInput,
-  steps: Step[],
-  deliverables: Array<"schedule" | "budget" | "checklist">,
-  plan: Plan,
-  issuesToFix: string,
-  deps: OrchestrateDeps,
-  emit: (e: Omit<TraceEvent, "t">) => void,
-  callModelFn: typeof callModel,
-  round: number,
-): Promise<void> {
-  const prior = JSON.stringify({
-    schedule: plan.schedule.length ? plan.schedule : undefined,
-    budget: plan.budget.length ? plan.budget : undefined,
-    checklist: plan.checklist.length ? plan.checklist : undefined,
-  });
-  await Promise.all(
-    deliverables.map(async (d) => {
-      const step = steps.find((s) => s.id === d || s.title.toLowerCase().includes(d));
-      const goal = step ? `${step.title}: ${step.goal}` : `Produce the ${d}.`;
-      const p = buildPrompt("workhorse", input, { stepGoal: goal, deliverable: d, prior, issuesToFix });
-      try {
-        const raw = await callModelFn(p.prompt, p.schemaName, { apiKeys: deps.apiKeys, model: p.model });
-        const obj = raw as Record<string, unknown>;
-        if (d === "schedule") plan.schedule = parseWith(PlanSchema.shape.schedule, obj.schedule ?? raw);
-        if (d === "budget") plan.budget = parseWith(PlanSchema.shape.budget, obj.budget ?? raw);
-        if (d === "checklist") plan.checklist = parseWith(PlanSchema.shape.checklist, obj.checklist ?? raw);
-        emit({ agent: "workhorse", kind: "draft", message: `Workhorse drafted the ${d}.`, round });
-      } catch {
-        if (plan[d].length === 0) {
-          // Keep the loop alive: fall back to deterministic content for this deliverable.
-          const fb = fallbackPlan(input);
-          if (d === "schedule") plan.schedule = fb.schedule;
-          if (d === "budget") plan.budget = fb.budget;
-          if (d === "checklist") plan.checklist = fb.checklist;
-          emit({ agent: "workhorse", kind: "error", message: `Workhorse ${d} failed validation; used a deterministic draft.`, round });
-        } else {
-          emit({ agent: "workhorse", kind: "error", message: `Rework of ${d} failed validation; keeping previous draft.`, round });
-        }
-      }
-    }),
-  );
-}
-
-async function runSummary(
-  input: PlanInput,
-  plan: Plan,
-  deps: OrchestrateDeps,
-  callModelFn: typeof callModel,
-): Promise<string> {
-  try {
-    const p = buildPrompt("workhorse", input, {
-      stepGoal: "Summarise the finished plan for the organiser.",
-      deliverable: "summary",
-      prior: JSON.stringify({ schedule: plan.schedule.length, budget: plan.budget, checklist: plan.checklist.length }),
-    });
-    const raw = await callModelFn(p.prompt, p.schemaName, { apiKeys: deps.apiKeys, model: p.model });
-    const s = (raw as { summary?: string }).summary;
-    if (typeof s === "string" && s.length > 0) return s.slice(0, 600);
-  } catch {
-    // fall through
-  }
-  return `Plan for ${input.guests} guests on ${input.date}: ${plan.schedule.length} schedule slots, ${plan.budget.length} budget lines and ${plan.checklist.length} checklist tasks, checked by the Devil's Advocate.`;
 }

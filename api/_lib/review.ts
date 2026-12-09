@@ -1,4 +1,4 @@
-import { buildPrompt, callModel, parseWith } from "./agents.js";
+import { buildPrompt, callModel } from "./agents.js";
 import {
   IssuesResponseSchema,
   type Issue,
@@ -39,7 +39,7 @@ export async function reviewPlan(input: PlanInput, plan: Plan, deps: ReviewDeps)
         validatorReport: findings.length ? findings.map((f) => `[${f.severity}] ${f.message}`).join("\n") : "No automated findings.",
       });
       const raw = await callModelFn(d.prompt, d.schemaName, { apiKeys: deps.apiKeys, model: d.model });
-      daIssues = parseWith(IssuesResponseSchema, raw).issues;
+      daIssues = IssuesResponseSchema.parse(raw).issues;
       source = "gemini";
     } catch {
       source = "offline_fallback";
