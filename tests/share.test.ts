@@ -41,3 +41,17 @@ describe("share links", () => {
     expect(await decodeShare(await encodeShare(big))).toBeNull();
   });
 });
+
+describe("share link hardening", () => {
+  it("rejects control characters that could inject calendar lines", async () => {
+    const evil = { ...data, plan: { ...data.plan, schedule: [{ ...data.plan.schedule[0], title: "Party\r\nATTENDEE:mailto:x@example.com" }] } };
+    expect(await decodeShare(await encodeShare(evil))).toBeNull();
+    const evilOwner = { ...data, plan: { ...data.plan, schedule: [{ ...data.plan.schedule[0], owner: "Host\nX" }] } };
+    expect(await decodeShare(await encodeShare(evilOwner))).toBeNull();
+  });
+  it("drops fields it does not know", async () => {
+    const extra = { ...data, input: { ...data.input, injected: "x" } } as typeof data;
+    const back = await decodeShare(await encodeShare(extra));
+    expect(back?.input).not.toHaveProperty("injected");
+  });
+});

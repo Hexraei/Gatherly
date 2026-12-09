@@ -64,3 +64,13 @@ describe("toICS format", () => {
     expect(new Set(uids).size).toBe(uids.length);
   });
 });
+
+describe("toICS injection safety", () => {
+  it("never lets a title start a new calendar line", () => {
+    const p = { ...plan, schedule: [{ start: "10:00", end: "11:00", title: "Hi\r\nBEGIN:VEVENT\rX", owner: "Host\nATTENDEE:x" }] };
+    const lines = toICS(p, payload).split("\r\n");
+    expect(lines.filter((l) => l === "BEGIN:VEVENT").length).toBe(1);
+    expect(lines.some((l) => l.startsWith("ATTENDEE"))).toBe(false);
+    expect(lines.every((l) => !/[\r\n]/.test(l))).toBe(true);
+  });
+});
