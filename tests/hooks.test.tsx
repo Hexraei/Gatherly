@@ -187,3 +187,19 @@ describe("useShortcuts", () => {
     input.remove();
   });
 });
+
+describe("useTimeout", () => {
+  it("runs once, replaces a pending call, and is cancelled on unmount", async () => {
+    const { useTimeout } = await import("../src/hooks/useTimeout");
+    const fn = vi.fn();
+    const { result: hook, unmount } = renderHook(() => useTimeout());
+    hook.current(fn, 100);
+    hook.current(fn, 100);
+    act(() => void vi.advanceTimersByTime(100));
+    expect(fn).toHaveBeenCalledTimes(1);
+    hook.current(fn, 100);
+    unmount();
+    act(() => void vi.advanceTimersByTime(500));
+    expect(fn).toHaveBeenCalledTimes(1);
+  });
+});

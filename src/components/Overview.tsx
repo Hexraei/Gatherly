@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { CalendarPlus, Check, Clipboard, FileText, TriangleAlert } from "lucide-react";
+import { useTimeout } from "../hooks/useTimeout";
 import type { PlanInputPayload, PlanResult } from "../lib/api";
 import { hoursText, keyDecisions, spanMinutes } from "../lib/decisions";
 import { download, formatMoney, toICS, toText } from "../lib/export";
@@ -31,12 +32,15 @@ export default function Overview({ result, input }: { result: PlanResult; input:
   const decisions = keyDecisions(plan, input);
   const review = reviewSummary(result);
 
+  const later = useTimeout();
+
   async function copyText() {
     try {
       await navigator.clipboard.writeText(toText(plan, input, risks));
       setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      later(() => setCopied(false), 2000);
     } catch {
+      // Clipboard access can be denied (permissions, insecure context); the button simply shows no confirmation.
       setCopied(false);
     }
   }

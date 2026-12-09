@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { Bot, ChevronDown, ChevronRight, Copy, Info } from "lucide-react";
+import { useTimeout } from "../hooks/useTimeout";
 import type { PlanInputPayload, TraceEvent } from "../lib/api";
 import { AGENTS, buildTree, visibleRows, secs, type TNode } from "../lib/trace";
 import FixLoop from "./FixLoop";
@@ -28,6 +29,7 @@ function io(node: TNode, tree: TNode, input: PlanInputPayload) {
 function CodeBox({ title, value }: { title: string; value: unknown }) {
   const [open, setOpen] = useState(true);
   const [copied, setCopied] = useState(false);
+  const later = useTimeout();
   const text = JSON.stringify(value, null, 2);
   return (
     <div className="codebox">
@@ -39,7 +41,7 @@ function CodeBox({ title, value }: { title: string; value: unknown }) {
           type="button"
           className="icon-btn"
           aria-label={`Copy ${title.toLowerCase()}`}
-          onClick={() => navigator.clipboard.writeText(text).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); }, () => undefined)}
+          onClick={() => navigator.clipboard.writeText(text).then(() => { setCopied(true); later(() => setCopied(false), 1500); }, () => undefined)}
         >
           <Copy size={16} strokeWidth={1.5} aria-hidden="true" />
         </button>

@@ -4,6 +4,7 @@ import { usePersistedFlag } from "./hooks/usePersistedFlag";
 import { usePlanRun } from "./hooks/usePlanRun";
 import { useSharedPlan } from "./hooks/useSharedPlan";
 import { useShortcuts } from "./hooks/useShortcuts";
+import { useTimeout } from "./hooks/useTimeout";
 import type { Plan, PlanInputPayload, PlanResult } from "./lib/api";
 import { buildExample } from "./lib/examples";
 import { loadSaved, newId, removeSaved, upsertSaved, type SavedPlan } from "./lib/saved";
@@ -58,6 +59,8 @@ export default function App() {
     [show, push],
   );
   const { status, events, error, retryAfter, run: runPlan, settle } = usePlanRun(onDone);
+  const later = useTimeout();
+  const [unknownPath] = useState(() => !["/", "/index.html"].includes(window.location.pathname));
 
   const run = useCallback(
     (payload: PlanInputPayload) => {
@@ -76,10 +79,10 @@ export default function App() {
       // ?print=1 opens the run sheet and goes straight to the print dialog.
       if (print) {
         setView("runsheet");
-        window.setTimeout(() => window.print(), 600);
+        later(() => window.print(), 600);
       }
     },
-    [settle, show],
+    [settle, show, later],
   );
   useSharedPlan(openShared);
 
@@ -140,7 +143,6 @@ export default function App() {
 
   const result = current?.result;
   const showResult = screen === "result" && result && input;
-  const unknownPath = !["/", "/index.html"].includes(window.location.pathname);
 
   // Each screen gets its own title, so a screen reader announces where the user is.
   useEffect(() => {

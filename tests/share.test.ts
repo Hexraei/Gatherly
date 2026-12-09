@@ -25,6 +25,12 @@ describe("share links", () => {
   it("keeps links short enough to paste", async () => {
     expect((await encodeShare(data)).length).toBeLessThan(800);
   });
+  it("encodes a large, barely compressible payload without overflowing the stack", async () => {
+    const noise = Array.from({ length: 200_000 }, (_, i) => ((i * 2654435761) >>> 7).toString(36)).join("");
+    const token = await encodeShare({ ...data, plan: { ...data.plan, summary: noise } });
+    expect(token.length).toBeGreaterThan(40_000);
+    expect(token).toMatch(/^[A-Za-z0-9_-]+$/);
+  });
   it("rejects garbage and wrong hashes", async () => {
     expect(await decodeShare("not-a-plan")).toBeNull();
     expect(await fromHash("#other=1")).toBeNull();

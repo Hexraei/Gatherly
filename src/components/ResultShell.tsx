@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Bot, CalendarClock, ClipboardList, ListChecks, LayoutDashboard, Pencil, Plus, ShieldAlert, Wallet } from "lucide-react";
 import type { Plan, PlanInputPayload, PlanResult, TraceEvent } from "../lib/api";
 import { setAmount } from "../lib/plan-edit";
@@ -46,7 +46,7 @@ export default function ResultShell({
 }) {
   const { plan, risks } = result;
   const [editing, setEditing] = useState(false);
-  const dirty = JSON.stringify(plan) !== JSON.stringify(original);
+  const dirty = useMemo(() => plan !== original && JSON.stringify(plan) !== JSON.stringify(original), [plan, original]);
   const open = risks.filter((r) => r.severity !== "minor").length;
   const fallback = result.source === "offline_fallback";
   const doneCount = plan.checklist.filter((c) => c.done).length;
@@ -85,7 +85,7 @@ export default function ResultShell({
     checklist: <Checklist items={plan.checklist} onChange={(checklist) => onPlanChange({ ...plan, checklist })} />,
     runsheet: <RunSheet plan={plan} input={input} />,
     risks: <RiskPanel risks={risks} />,
-    trace: <TraceView events={events} input={input} rounds={result.rounds} />,
+    trace: <TraceView key={`${events.length}:${events[events.length - 1]?.t ?? 0}`} events={events} input={input} rounds={result.rounds} />,
   };
   const current = VIEWS.find((v) => v.id === view) ?? { label: "Run sheet" };
 
