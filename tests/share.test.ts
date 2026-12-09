@@ -90,12 +90,12 @@ describe("parseShared edge cases", () => {
     };
     expect(bad((g) => { (g.input as Record<string, unknown>).currency = "JPY"; })).toBeNull();
     expect(bad((g) => { g.input.budget = 1000.5; })).toBeNull();
-    expect(bad((g) => { g.input.guests = "5" as unknown as number; })).toBeNull();
+    expect(bad((g) => { (g.input as Record<string, unknown>).guests = "5"; })).toBeNull();
     expect(bad((g) => { g.plan.schedule = []; })).toBeNull();
     expect(bad((g) => { g.plan.schedule[0].start = "25:00"; })).toBeNull();
     expect(bad((g) => { (g.plan.checklist[0] as Record<string, unknown>).done = "yes"; })).toBeNull();
     expect(bad((g) => { g.plan.budget = Array.from({ length: 41 }, () => ({ category: "x", amount: 1 })); })).toBeNull();
-    expect(bad((g) => { g.risks = [{ severity: "major" } as never]; })).toBeNull();
+    expect(bad((g) => { (g as Record<string, unknown>).risks = [{ severity: "major" }]; })).toBeNull();
     expect(bad((g) => { g.rounds = 11; })).toBeNull();
     expect(bad((g) => { g.v = 2; })).toBeNull();
     expect(parseShared(null)).toBeNull();

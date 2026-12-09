@@ -1,4 +1,4 @@
-import type { BudgetLine, ChecklistItem, PlanInput, ScheduleItem } from "./schemas.js";
+import type { BudgetLine, ChecklistItem, Issue, PlanInput, ScheduleItem } from "./schemas.js";
 
 export interface ValidatorFinding {
   code: string;
@@ -24,8 +24,8 @@ export function todayStr(): string {
   return new Date().toISOString().slice(0, 10);
 }
 
-const DAY_START = 5 * 60; // 05:00
-const DAY_END = 24 * 60; // midnight
+export const DAY_START = 5 * 60; // 05:00
+export const DAY_END = 24 * 60; // midnight
 const MAX_SPAN = 18 * 60;
 
 function checkBudgetSum(lines: BudgetLine[], budget: number): ValidatorFinding[] {
@@ -317,4 +317,16 @@ export function repairOverlaps(items: ScheduleItem[]): ScheduleItem[] {
     out.push({ ...it, end: toHHMM(Math.min(e, DAY_END)) });
   }
   return out;
+}
+
+/** Convert deterministic validator findings into review issues (findings are ground truth). */
+export function validatorFindingsToIssues(findings: ValidatorFinding[]): Issue[] {
+  return findings
+    .filter((f) => f.severity !== "minor")
+    .map((f) => ({ severity: f.severity, area: f.area, evidence: f.message, suggestedFix: "Correct the flagged item." }));
+}
+
+/** Merge model issues with validator issues, deduping on evidence text. */
+export function mergeIssues(modelIssues: Issue[], validatorIssues: Issue[]): Issue[] {
+  return [...modelIssues, ...validatorIssues.filter((v) => !modelIssues.some((i) => i.evidence === v.evidence))];
 }

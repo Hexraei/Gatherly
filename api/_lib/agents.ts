@@ -4,10 +4,17 @@ import type { PlanInput } from "./schemas.js";
 export type AgentKind = "mastermind" | "workhorse" | "devils_advocate";
 
 const MODELS: Record<AgentKind, string> = {
-  mastermind: "gemini-3.5-flash",
-  workhorse: "gemini-3.5-flash-lite",
-  devils_advocate: "gemini-3.5-flash",
+  mastermind: process.env.GEMINI_MODEL_MASTERMIND ?? "gemini-3.5-flash",
+  workhorse: process.env.GEMINI_MODEL_WORKHORSE ?? "gemini-3.5-flash-lite",
+  devils_advocate: process.env.GEMINI_MODEL_ADVOCATE ?? "gemini-3.5-flash",
 };
+const TEMPERATURE = 0.4;
+const MAX_OUTPUT_TOKENS = 4096;
+
+/** API keys from the environment, primary first, backup second. */
+export function getApiKeys(): string[] {
+  return [process.env.GEMINI_API_KEY ?? "", process.env.GEMINI_API_KEY_2 ?? ""].filter(Boolean);
+}
 
 export interface CallModelOptions {
   apiKeys: string[];
@@ -47,8 +54,8 @@ async function callGeminiOnce(
         generationConfig: {
           responseMimeType: "application/json",
           responseSchema: RESPONSE_SCHEMAS[schemaName],
-          temperature: 0.4,
-          maxOutputTokens: 4096,
+          temperature: TEMPERATURE,
+          maxOutputTokens: MAX_OUTPUT_TOKENS,
         },
       }),
       signal: controller.signal,

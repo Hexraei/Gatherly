@@ -1,5 +1,7 @@
 import { reviewPlan } from "./_lib/review.js";
 import { cacheGet, cacheSet } from "./_lib/limits.js";
+import { getApiKeys } from "./_lib/agents.js";
+import { makeCacheKey } from "./_lib/http.js";
 import { logEvent } from "./_lib/log.js";
 import { PlanInputSchema, PlanSchema } from "./_lib/schemas.js";
 import { guardPost, type Req, type Res } from "./_lib/http.js";
@@ -14,8 +16,8 @@ export default async function handler(req: Req, res: Res) {
   const guarded = guardPost(req, res, ReviewRequestSchema);
   if (!guarded) return;
   const { inputs, plan } = guarded.input;
-  const apiKeys = [process.env.GEMINI_API_KEY ?? "", process.env.GEMINI_API_KEY_2 ?? ""].filter(Boolean);
-  const cacheKey = "review:" + JSON.stringify({ inputs, plan });
+  const apiKeys = getApiKeys();
+  const cacheKey = makeCacheKey("review:", { inputs, plan });
   const cached = cacheGet(cacheKey);
   res.setHeader("content-type", "application/json");
   if (cached) {

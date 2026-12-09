@@ -12,6 +12,9 @@ import {
 import { fallbackPlan } from "./fallback.js";
 import {
   reflowSchedule,
+  repairOverlaps,
+  validatorFindingsToIssues,
+  mergeIssues,
   repairBudgetSum,
   repairChecklistDates,
   validatePlan,
@@ -234,7 +237,7 @@ function fillPlanGaps(ctx: Ctx, plan: Plan): void {
 /** Deterministic repairs after every drafting pass: exact sum, day-fit schedule, possible due dates. */
 function applyRepairs(ctx: Ctx, plan: Plan): void {
   plan.budget = repairBudgetSum(plan.budget, ctx.input.budget);
-  plan.schedule = reflowSchedule(plan.schedule);
+  plan.schedule = repairOverlaps(reflowSchedule(plan.schedule));
   plan.checklist = repairChecklistDates(plan.checklist, ctx.input.date);
 }
 
@@ -269,10 +272,8 @@ async function critiqueRound(ctx: Ctx, plan: Plan, round: number): Promise<Criti
     logEvent("agent_error", { agent: "devils_advocate", reason: errReason(err) });
   }
   // Validator findings are ground truth; the Devil's Advocate adds judgement on top.
-  const validatorIssues: Issue[] = findings
-    .filter((f) => f.severity !== "minor")
-    .map((f) => ({ severity: f.severity, area: f.area, evidence: f.message, suggestedFix: "Correct the flagged item." }));
-  const issues = [...daIssues, ...validatorIssues.filter((v) => !daIssues.some((i) => i.evidence === v.evidence))];
+  const validatorIssues = validatorFindingsToIssues(findings);
+  const issues = mergeIssues(daIssues, validatorIssues);
   const blocking = issues.filter((i) => i.severity !== "minor");
   ctx.emit({
     agent: "devils_advocate",

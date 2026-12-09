@@ -11,7 +11,14 @@ import { useShortcuts } from "../src/hooks/useShortcuts";
 
 const payload: PlanInputPayload = { eventType: "birthday", date: "2030-01-05", budget: 1000, currency: "INR", guests: 5 };
 const ev = (n: number): TraceEvent => ({ t: n, agent: "mastermind", kind: "start", message: `e${n}` });
-const result = { plan: {}, trace: [], risks: [], source: "gemini", rounds: 0, demoSeeded: false } as unknown as PlanResult;
+const result: PlanResult = {
+  plan: { summary: "s", schedule: [], budget: [], checklist: [] },
+  trace: [],
+  risks: [],
+  source: "gemini",
+  rounds: 0,
+  demoSeeded: false,
+};
 
 beforeEach(() => {
   vi.useFakeTimers();

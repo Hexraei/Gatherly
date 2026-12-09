@@ -2,7 +2,7 @@ import { cacheGet, cacheSet } from "./_lib/limits.js";
 import { logEvent } from "./_lib/log.js";
 import { PlanInputSchema, PlanSchema } from "./_lib/schemas.js";
 import { validateBudget } from "./_lib/validators.js";
-import { guardPost, type Req, type Res } from "./_lib/http.js";
+import { guardPost, makeCacheKey, type Req, type Res } from "./_lib/http.js";
 import { z } from "zod";
 
 const ReworkRequestSchema = z.object({
@@ -32,7 +32,7 @@ export default async function handler(req: Req, res: Res) {
   const guarded = guardPost(req, res, ReworkRequestSchema);
   if (!guarded) return;
   const { inputs, plan, percent } = guarded.input;
-  const cacheKey = "rework:" + JSON.stringify({ inputs, plan, percent });
+  const cacheKey = makeCacheKey("rework:", { inputs, plan, percent });
   const cached = cacheGet(cacheKey);
   if (cached) {
     logEvent("budget_rework", { eventType: inputs.eventType, percent, cached: true });
@@ -41,19 +41,25 @@ export default async function handler(req: Req, res: Res) {
     return;
   }
 
-  const lines = cutLines(plan, percent);
-  const total = lines.reduce((s, l) => s + l.amount, 0);
-  const spare = Math.max(0, inputs.budget - total);
-  const summary = `Cut ${percent}% where possible: new total is ${total} ${inputs.currency} against a ${inputs.budget} budget, leaving ${spare} spare. The contingency line was kept as-is.`;
+  try {
+    const lines = cutLines(plan, percent);
+    const total = lines.reduce((s, l) => s + l.amount, 0);
+    const spare = Math.max(0, inputs.budget - total);
+    const summary = `Cut ${percent}% where possible: new total is ${total} ${inputs.currency} against a ${inputs.budget} budget, leaving ${spare} spare. The contingency line was kept as-is.`;
 
-  const issues = validateBudget(lines, inputs.budget, inputs.guests);
-  const body = JSON.stringify({
-    plan: { ...plan, budget: lines, summary },
-    spare,
-    issues,
-  });
-  cacheSet(cacheKey, body);
-  logEvent("budget_rework", { eventType: inputs.eventType, percent, cached: false });
-  res.status(200).setHeader("content-type", "application/json");
-  res.end(body);
+    const issues = validateBudget(lines, inputs.budget, inputs.guests);
+    const body = JSON.stringify({
+      plan: { ...plan, budget: lines, summary },
+      spare,
+      issues,
+    });
+    cacheSet(cacheKey, body);
+    logEvent("budget_rework", { eventType: inputs.eventType, percent, cached: false });
+    res.status(200).setHeader("content-type", "application/json");
+    res.end(body);
+  } catch (err) {
+    logEvent("budget_rework_error", { reason: err instanceof Error ? err.message.slice(0, 120) : "unknown" });
+    res.status(500);
+    res.end(JSON.stringify({ error: "rework_failed" }));
+  }
 }

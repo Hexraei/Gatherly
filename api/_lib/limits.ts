@@ -10,6 +10,9 @@ const MAX_REQUESTS = 10;
 const hits = new Map<string, { count: number; resetAt: number }>();
 
 export function rateLimit(ip: string, now: number = Date.now()): { allowed: boolean; retryAfterSeconds: number } {
+  if (hits.size > 1000) {
+    for (const [k, v] of hits) if (v.resetAt < now) hits.delete(k);
+  }
   const rec = hits.get(ip);
   if (!rec || rec.resetAt < now) {
     hits.set(ip, { count: 1, resetAt: now + WINDOW_MS });

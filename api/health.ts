@@ -1,9 +1,4 @@
-interface Req { method?: string }
-interface Res {
-  status: (code: number) => Res;
-  setHeader: (name: string, value: string) => void;
-  end: (chunk?: string) => void;
-}
+import type { Req, Res } from "./_lib/http.js";
 
 export default function handler(req: Req, res: Res) {
   if (req.method !== "GET") {

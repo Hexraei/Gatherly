@@ -5,7 +5,7 @@ import {
   type Plan,
   type PlanInput,
 } from "./schemas.js";
-import { validatePlan } from "./validators.js";
+import { mergeIssues, validatePlan, validatorFindingsToIssues } from "./validators.js";
 
 export interface ReviewResult {
   issues: Issue[];
@@ -25,9 +25,7 @@ export interface ReviewDeps {
  */
 export async function reviewPlan(input: PlanInput, plan: Plan, deps: ReviewDeps): Promise<ReviewResult> {
   const findings = validatePlan(plan, input);
-  const validatorIssues: Issue[] = findings
-    .filter((f) => f.severity !== "minor")
-    .map((f) => ({ severity: f.severity, area: f.area, evidence: f.message, suggestedFix: "Correct the flagged item." }));
+  const validatorIssues = validatorFindingsToIssues(findings);
 
   let daIssues: Issue[] = [];
   let source: ReviewResult["source"] = "offline_fallback";
@@ -45,7 +43,7 @@ export async function reviewPlan(input: PlanInput, plan: Plan, deps: ReviewDeps)
       source = "offline_fallback";
     }
   }
-  const issues = [...daIssues, ...validatorIssues.filter((v) => !daIssues.some((i) => i.evidence === v.evidence))];
+  const issues = mergeIssues(daIssues, validatorIssues);
   const verdict = issues.some((i) => i.severity !== "minor") ? "needs_work" : "pass";
   return { issues, verdict, source };
 }

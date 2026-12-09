@@ -48,7 +48,8 @@ export function guardPost<S extends z.ZodTypeAny>(
   const ip = clientIp(req);
   const limit = rateLimit(ip);
   if (!limit.allowed) return reject(res, 429, { error: "rate_limited", retryAfterSeconds: limit.retryAfterSeconds }, limit.retryAfterSeconds);
-  const size = Number(req.headers["content-length"] ?? 0);
+  const declared = Number(req.headers["content-length"] ?? 0);
+  const size = declared > 0 ? declared : JSON.stringify(req.body ?? "").length;
   if (size > MAX_BODY_BYTES) return reject(res, 413, { error: "payload_too_large" });
   const parsed = schema.safeParse(req.body);
   if (!parsed.success) {
@@ -58,4 +59,13 @@ export function guardPost<S extends z.ZodTypeAny>(
     });
   }
   return { input: parsed.data, ip };
+}
+
+/** Canonical cache key: JSON with sorted top-level keys so field order does not matter. */
+export function makeCacheKey(prefix: string, value: unknown): string {
+  const sorted = (v: unknown): unknown =>
+    Array.isArray(v) ? v.map(sorted) : v && typeof v === "object"
+      ? Object.fromEntries(Object.entries(v as Record<string, unknown>).sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, x]) => [k, sorted(x)]))
+      : v;
+  return prefix + JSON.stringify(sorted(value));
 }

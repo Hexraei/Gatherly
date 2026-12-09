@@ -1,5 +1,5 @@
 import type { BudgetLine, ChecklistItem, Plan, PlanInput, ScheduleItem } from "./schemas.js";
-import { toHHMM, toMinutes, todayStr } from "./validators.js";
+import { DAY_END, DAY_START, toHHMM, toMinutes, todayStr } from "./validators.js";
 
 /**
  * Deterministic planner. Rule-based, no model. Used when the model is
@@ -153,8 +153,6 @@ function profileFor(input: PlanInput): EventProfile {
 
 export function fallbackPlan(input: PlanInput, today: string = todayStr()): Plan {
   const profile = profileFor(input);
-  const DAY_START = 5 * 60;
-  const DAY_END = 1439; // 23:59
   // startTime is the EVENT start: setup finishes by then, the program follows.
   const eventStart = Math.max(
     DAY_START + 60,
