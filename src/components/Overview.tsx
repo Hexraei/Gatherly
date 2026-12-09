@@ -7,6 +7,7 @@ import { budgetDrift } from "../lib/plan-edit";
 import { reviewSummary } from "../lib/review";
 import BudgetFloor from "./BudgetFloor";
 import FixLoop from "./FixLoop";
+import Objections from "./Objections";
 
 function Stat({ label, value, delta, tone }: { label: string; value: string; delta: string; tone?: "pass" | "fail" }) {
   return (
@@ -59,6 +60,7 @@ export default function Overview({ result, input }: { result: PlanResult; input:
       </div>
 
       <FixLoop events={result.trace} />
+      <Objections events={result.trace} />
 
       <section className="card stack" aria-labelledby="view-heading">
         <p className="prose">{plan.summary}</p>

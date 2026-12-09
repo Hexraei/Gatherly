@@ -40,3 +40,13 @@
 .verdict h3 { display: flex; gap: var(--s2); align-items: center; flex-wrap: wrap; font-size: 16px; }
 .verdict h3:focus { outline: none; }
 .recheck-err { display: grid; gap: var(--s2); color: var(--fail-ink); font-weight: 500; }
+
+.objections { display: grid; gap: var(--s3); }
+.objection { display: grid; gap: var(--s2); padding: var(--s3) var(--s4); border: 1px solid var(--border); border-radius: var(--r-ctl); }
+.objection-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); }
+.objection-sev { margin-left: auto; }
+.before-after { display: grid; gap: var(--s3); }
+@media (min-width: 720px) { .before-after { grid-template-columns: 1fr 1fr; gap: var(--s5); } }
+.before-after > div { min-width: 0; display: grid; gap: var(--s1); align-content: start; }
+.ba-label { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 500; }
+.before-after p { overflow-wrap: anywhere; }
