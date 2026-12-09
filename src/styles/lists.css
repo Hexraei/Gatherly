@@ -50,3 +50,10 @@
 .before-after > div { min-width: 0; display: grid; gap: var(--s1); align-content: start; }
 .ba-label { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 500; }
 .before-after p { overflow-wrap: anywhere; }
+
+.needs { display: grid; gap: var(--s3); }
+.needs li { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: var(--s3); align-items: start; }
+.needs li > svg { margin-top: 3px; color: var(--muted); }
+.needs p { overflow-wrap: anywhere; }
+.how summary { cursor: pointer; font-weight: 500; }
+.how p { margin-top: var(--s2); color: var(--muted); }

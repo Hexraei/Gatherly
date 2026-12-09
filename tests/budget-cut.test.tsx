@@ -96,3 +96,15 @@ describe("budget line bands survive sharing", () => {
     expect(parseShared({ ...base, plan: { ...plan, budget: [{ category: "Venue", amount: 6000, min: -1 }] } })).toBeNull();
   });
 });
+
+describe("BudgetCut options", () => {
+  it("sends the chosen percent", async () => {
+    const f = ok({ plan: cut, spare: 3600, issues: [], source: "budget_rework" });
+    vi.stubGlobal("fetch", f);
+    render(<BudgetCut input={input} plan={plan} onApply={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "15%" }));
+    fireEvent.click(screen.getByRole("button", { name: /cut budget by 15 percent/i }));
+    await screen.findByRole("heading", { name: /preview: cut 15%/i });
+    expect(JSON.parse(f.mock.calls[0][1].body).percent).toBe(15);
+  });
+});

@@ -7,6 +7,8 @@ import { budgetDrift } from "../lib/plan-edit";
 import { reviewSummary } from "../lib/review";
 import BudgetFloor from "./BudgetFloor";
 import FixLoop from "./FixLoop";
+import HowChecked from "./HowChecked";
+import NeedsNow from "./NeedsNow";
 import Objections from "./Objections";
 
 function Stat({ label, value, delta, tone }: { label: string; value: string; delta: string; tone?: "pass" | "fail" }) {
@@ -59,6 +61,8 @@ export default function Overview({ result, input }: { result: PlanResult; input:
         <Stat label="Risks open" value={String(open)} delta={risks.length === 0 ? "none raised" : `${risks.length} raised in review`} tone={open === 0 ? "pass" : "fail"} />
       </div>
 
+      <NeedsNow checklist={plan.checklist} risks={risks} />
+
       <FixLoop events={result.trace} />
       <Objections events={result.trace} />
 
@@ -90,6 +94,8 @@ export default function Overview({ result, input }: { result: PlanResult; input:
           ))}
         </ol>
       </section>
+
+      <HowChecked />
     </div>
   );
 }

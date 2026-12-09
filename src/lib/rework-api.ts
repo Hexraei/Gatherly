@@ -2,6 +2,7 @@ import type { Plan, PlanInputPayload } from "./api";
 import { postJson } from "./post";
 import { reviewRequest } from "./plan-edit";
 
+export const CUT_OPTIONS = [5, 10, 15] as const;
 export const CUT_PERCENT = 10;
 
 export interface ReworkFinding {

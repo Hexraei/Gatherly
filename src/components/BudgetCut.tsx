@@ -2,11 +2,12 @@ import { useRef, useState } from "react";
 import { Scissors } from "lucide-react";
 import { PlanError, type Plan, type PlanInputPayload } from "../lib/api";
 import { formatMoney } from "../lib/export";
-import { askBudgetRework, CUT_PERCENT, lineChanges, worthShowing, type ReworkResponse } from "../lib/rework-api";
+import { askBudgetRework, CUT_OPTIONS, CUT_PERCENT, lineChanges, worthShowing, type ReworkResponse } from "../lib/rework-api";
 import RetryNotice from "./RetryNotice";
 
 /** Budget-only re-run: previews a cut of every non-contingency line, and changes the plan only when the user applies it. */
 export default function BudgetCut({ input, plan, onApply }: { input: PlanInputPayload; plan: Plan; onApply: (plan: Plan) => void }) {
+  const [percent, setPercent] = useState<number>(CUT_PERCENT);
   const [busy, setBusy] = useState(false);
   const [preview, setPreview] = useState<ReworkResponse | null>(null);
   const [err, setErr] = useState<PlanError | null>(null);
@@ -17,7 +18,7 @@ export default function BudgetCut({ input, plan, onApply }: { input: PlanInputPa
     setBusy(true);
     setErr(null);
     try {
-      setPreview(await askBudgetRework(input, plan));
+      setPreview(await askBudgetRework(input, plan, percent));
       setTimeout(() => headingRef.current?.focus(), 0);
     } catch (e) {
       setErr(e instanceof PlanError ? e : new PlanError("The budget cut failed. Try again in a moment."));
@@ -33,8 +34,13 @@ export default function BudgetCut({ input, plan, onApply }: { input: PlanInputPa
     <section className="cut" aria-label="Cut the budget">
       {!preview && (
         <div className="cut-bar">
-          <button className="btn" onClick={() => void run()} disabled={busy} aria-label={`Cut budget by ${CUT_PERCENT} percent`}>
-            <Scissors size={16} strokeWidth={1.5} aria-hidden="true" /> {busy ? "Cutting" : `Cut ${CUT_PERCENT}%`}
+          <div className="seg" role="group" aria-label="How much to cut">
+            {CUT_OPTIONS.map((p) => (
+              <button key={p} type="button" aria-pressed={percent === p} onClick={() => setPercent(p)} disabled={busy}>{p}%</button>
+            ))}
+          </div>
+          <button className="btn" onClick={() => void run()} disabled={busy} aria-label={`Cut budget by ${percent} percent`}>
+            <Scissors size={16} strokeWidth={1.5} aria-hidden="true" /> {busy ? "Cutting" : `Cut ${percent}%`}
           </button>
           <p className="muted small">Trims every line except contingency. Nothing changes until you apply it.</p>
         </div>
@@ -49,7 +55,7 @@ export default function BudgetCut({ input, plan, onApply }: { input: PlanInputPa
 
       {preview && (
         <div className="cut-preview card">
-          <h3 ref={headingRef} tabIndex={-1} className="h3">Preview: cut {CUT_PERCENT}%</h3>
+          <h3 ref={headingRef} tabIndex={-1} className="h3">Preview: cut {percent}%</h3>
           <p className="muted">
             Saves {money(saved)}, which leaves {money(preview.spare)} of the {money(input.budget)} budget unspent. No line goes below its floor, and the contingency line is kept.
           </p>
