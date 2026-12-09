@@ -36,8 +36,18 @@
   .view-heading,
   .recheck,
   .hero,
-  .home {
-    display: none !important;
+  .home,
+  .side,
+  .masthead,
+  .actions,
+  .foot,
+  .tablist,
+  .live-dot,
+  .loop,
+  .intro,
+  .shift,
+  .icon-btn {
+    display: none;
   }
   .wrap,
   .page {
@@ -76,9 +86,5 @@
   .shift,
   .icon-btn {
     break-inside: avoid;
-  }
-  .shift,
-  .icon-btn {
-    display: none !important;
   }
 }

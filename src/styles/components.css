@@ -2,17 +2,6 @@
   @page {
     margin: 14mm;
   }
-  .side,
-  .masthead,
-  .actions,
-  .skip,
-  .foot,
-  .tablist,
-  .live-dot,
-  .loop,
-  .intro {
-    display: none !important;
-  }
   body {
     background: #fff;
     font-size: 11pt;
@@ -239,13 +228,6 @@
   gap: 8px;
   color: var(--devil);
   font-weight: 600;
-}
-@media print {
-  .shift,
-  .recheck,
-  .icon-btn {
-    display: none !important;
-  }
 }
 .notice-line {
   padding: 10px 14px;
