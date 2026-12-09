@@ -27,6 +27,14 @@
 | Budget always sums exactly; dates never impossible     | `repairBudgetSum`, `repairChecklistDates` in `api/_lib/validators.ts`   |
 | Works even when the model is down                      | `api/_lib/fallback.ts`, model chain in `api/_lib/agents.ts`             |
 
+## A live run
+
+A demo-mode run (mistakes seeded on purpose) so the catch-and-fix loop is visible:
+
+| Plan summary                                                                                 | Devil's Advocate send-backs                                                                             | Agent trace                                                                    |
+| -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| ![Plan summary: budget adds up exactly, zero risks open](docs/screenshots/live-run-plan.png) | ![Review cards: overlap and missing first-aid caught and revised](docs/screenshots/live-run-review.png) | ![The loop: sent back twice, then passed](docs/screenshots/live-run-trace.png) |
+
 ## Chosen vertical
 
 Event planning, from the **Agent Trio** challenge: the organiser enters event
