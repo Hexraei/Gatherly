@@ -10,7 +10,7 @@ export function spanMinutes(plan: Plan): { start: string; end: string; minutes: 
   return { start, end, minutes: Math.max(0, toMinutes(end) - toMinutes(start)) };
 }
 
-export const hoursText = (min: number) => (min >= 60 ? `${Math.floor(min / 60)} h${min % 60 ? ` ${min % 60} min` : ""}` : `${min} min`);
+export const hoursText = (min: number) => (min >= 60 ? `${Math.floor(min / 60)}h${min % 60 ? ` ${min % 60}m` : ""}` : `${min}m`);
 
 const RESERVE = /contingen|buffer|emergen|reserve/i;
 

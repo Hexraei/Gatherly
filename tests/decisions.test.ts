@@ -18,9 +18,9 @@ const plan = {
 describe("plan overview data", () => {
   it("measures the span of the day", () => {
     expect(spanMinutes(plan)).toEqual({ start: "09:00", end: "12:00", minutes: 180 });
-    expect(hoursText(180)).toBe("3 h");
-    expect(hoursText(90)).toBe("1 h 30 min");
-    expect(hoursText(45)).toBe("45 min");
+    expect(hoursText(180)).toBe("3h");
+    expect(hoursText(90)).toBe("1h 30m");
+    expect(hoursText(45)).toBe("45m");
   });
   it("states the biggest spend, the reserve, the day shape and the first deadline", () => {
     const d = keyDecisions(plan, input);

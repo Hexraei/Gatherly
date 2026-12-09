@@ -21,7 +21,7 @@ export default function FixLoop({ events }: { events: TraceEvent[] }) {
         </div>
       </div>
 
-      <div className="graph">
+      <div className={`graph${sentBack > 0 ? " has-back" : ""}`}>
         <div className="graph-nodes">
           <span className="gnode"><Bot size={16} strokeWidth={1.5} aria-hidden="true" /> Mastermind</span>
           <span className="gedge" aria-hidden="true" />
