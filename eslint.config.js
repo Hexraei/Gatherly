@@ -34,9 +34,4 @@ export default tseslint.config(
     files: ["src/**"],
     rules: { complexity: ["error", 20] },
   },
-  {
-    // Legacy shared-plan parser; tracked for refactor, excluded from the cap for now.
-    files: ["src/lib/share.ts"],
-    rules: { complexity: "off" },
-  },
 );
