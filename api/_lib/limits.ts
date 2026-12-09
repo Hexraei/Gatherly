@@ -1,0 +1,24 @@
+/**
+ * Best-effort rate limiting for a serverless function instance.
+ * A token bucket per client IP. Serverless instances are recycled, so this
+ * caps bursts per warm instance rather than giving a global guarantee; the
+ * per-request round cap in the orchestrator is the hard cost ceiling.
+ */
+
+const WINDOW_MS = 60_000;
+const MAX_REQUESTS = 10;
+const hits = new Map<string, { count: number; resetAt: number }>();
+
+export function rateLimit(ip: string): { allowed: boolean; retryAfterSeconds: number } {
+  const now = Date.now();
+  const rec = hits.get(ip);
+  if (!rec || rec.resetAt < now) {
+    hits.set(ip, { count: 1, resetAt: now + WINDOW_MS });
+    return { allowed: true, retryAfterSeconds: 0 };
+  }
+  if (rec.count >= MAX_REQUESTS) {
+    return { allowed: false, retryAfterSeconds: Math.max(1, Math.ceil((rec.resetAt - now) / 1000)) };
+  }
+  rec.count += 1;
+  return { allowed: true, retryAfterSeconds: 0 };
+}
