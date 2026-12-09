@@ -6,7 +6,7 @@ Three AI agents plan your event. **Mastermind** breaks the work into steps,
 forgotten items, and sends it back until it holds. Built for the PromptWars x
 Syntax Squad hackathon.
 
-**Live:** _link lands here on first deploy_
+**Live:** https://gatherly-wine-pi.vercel.app
 
 ## How it works
 
