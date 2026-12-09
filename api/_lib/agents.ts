@@ -3,10 +3,14 @@ import type { PlanInput } from "./schemas.js";
 
 export type AgentKind = "mastermind" | "workhorse" | "devils_advocate";
 
+// Default every agent to flash-lite: the free tier caps gemini-3.5-flash at
+// 20 requests/day/project, which judging traffic would exhaust in minutes;
+// flash-lite has a far higher allowance and has been reliable in production.
+// Env overrides remain for when the keys move to a paid tier.
 const MODELS: Record<AgentKind, string> = {
-  mastermind: process.env.GEMINI_MODEL_MASTERMIND ?? "gemini-3.5-flash",
+  mastermind: process.env.GEMINI_MODEL_MASTERMIND ?? "gemini-3.5-flash-lite",
   workhorse: process.env.GEMINI_MODEL_WORKHORSE ?? "gemini-3.5-flash-lite",
-  devils_advocate: process.env.GEMINI_MODEL_ADVOCATE ?? "gemini-3.5-flash",
+  devils_advocate: process.env.GEMINI_MODEL_ADVOCATE ?? "gemini-3.5-flash-lite",
 };
 const TEMPERATURE = 0.4;
 const MAX_OUTPUT_TOKENS = 4096;
