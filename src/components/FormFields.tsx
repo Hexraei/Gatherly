@@ -31,7 +31,8 @@ export default function FormFields({ values: v, errors, disabled, set, id }: Pro
   // Links a field to its hint and error text, and flags it invalid, for assistive tech.
   const aria = (name: keyof FormErrors, hint?: boolean) => ({
     "aria-invalid": errors[name] ? true : undefined,
-    "aria-describedby": [hint ? id(name + "-hint") : "", errors[name] ? id(name + "-err") : ""].filter(Boolean).join(" ") || undefined,
+    "aria-describedby":
+      [hint && !errors[name] ? id(name + "-hint") : "", errors[name] ? id(name + "-err") : ""].filter(Boolean).join(" ") || undefined,
   });
   const err = (name: keyof FormErrors) => <FieldError id={id(name + "-err")} message={errors[name]} />;
 
@@ -58,7 +59,7 @@ export default function FormFields({ values: v, errors, disabled, set, id }: Pro
           disabled={disabled}
           {...aria("guests", true)}
         />
-        <Hint id={id("guests-hint")}>{`Between ${GUESTS_MIN} and ${grouped(GUESTS_MAX)}.`}</Hint>
+        {!errors.guests && <Hint id={id("guests-hint")}>{`Between ${GUESTS_MIN} and ${grouped(GUESTS_MAX)}.`}</Hint>}
         {err("guests")}
       </div>
 
@@ -125,9 +126,11 @@ export default function FormFields({ values: v, errors, disabled, set, id }: Pro
             {...aria("budget", true)}
           />
         </div>
-        <Hint
-          id={id("budget-hint")}
-        >{`Whole number, ${grouped(BUDGET_MIN)} to ${grouped(BUDGET_MAX)}. The plan will add up to exactly this.`}</Hint>
+        {!errors.budget && (
+          <Hint
+            id={id("budget-hint")}
+          >{`Whole number, ${grouped(BUDGET_MIN)} to ${grouped(BUDGET_MAX)}. The plan will add up to exactly this.`}</Hint>
+        )}
         {err("budget")}
       </div>
 

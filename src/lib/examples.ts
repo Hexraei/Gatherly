@@ -100,7 +100,7 @@ const SPECS: Spec[] = [
   },
   {
     id: "wedding",
-    label: "Wedding sangeet",
+    label: "Wedding for 150",
     input: {
       eventType: "wedding",
       budget: 600000,

@@ -42,7 +42,7 @@ describe("PlannerForm validation", () => {
     const ids = budget.getAttribute("aria-describedby")!.split(" ");
     const errId = ids.find((x) => x.endsWith("-err"))!;
     expect(document.getElementById(errId)?.textContent).toMatch(/500/);
-    expect(ids.some((x) => x.endsWith("-hint"))).toBe(true);
+    expect(ids.some((x) => x.endsWith("-hint"))).toBe(false);
   });
 
   it("submits a valid payload including demo mode", () => {

@@ -78,7 +78,7 @@ describe("smoke renders", () => {
     const onExample = vi.fn();
     render(<Hero onExample={onExample} />);
     expect(screen.getByRole("heading", { level: 1 })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Open example: Wedding sangeet" }));
+    fireEvent.click(screen.getByRole("button", { name: "Open example: Wedding for 150" }));
     expect(onExample).toHaveBeenCalledWith("wedding");
   });
 

@@ -35,3 +35,14 @@
     min-height: 44px;
   }
 }
+
+@media (max-width: 899px) {
+  .result-actions .btn {
+    width: auto;
+  }
+  .stat-value {
+    font-size: 24px;
+    line-height: 30px;
+    overflow-wrap: normal;
+  }
+}
