@@ -1,8 +1,10 @@
 /*
  * Stylesheet entry point. Everything lives in ./styles/ and is imported here in cascade order:
- * legacy.css first (older component rules that the later files override), then tokens, base and one file per area.
+ * layout, views and components first (the original page, view and component rules that later files override), then tokens, base and one file per area.
  */
-@import "./styles/legacy.css";
+@import "./styles/layout.css";
+@import "./styles/views.css";
+@import "./styles/components.css";
 @import "./styles/tokens.css";
 @import "./styles/base.css";
 @import "./styles/shell.css";
