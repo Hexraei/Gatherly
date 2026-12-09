@@ -9,7 +9,7 @@ function Elapsed() {
   const start = useRef(performance.now());
   const [ms, setMs] = useState(0);
   useEffect(() => {
-    const t = window.setInterval(() => setMs(performance.now() - start.current), 100);
+    const t = window.setInterval(() => setMs(performance.now() - start.current), 500);
     return () => window.clearInterval(t);
   }, []);
   return <span className="mono elapsed" aria-hidden="true">{secs(ms)}</span>;
