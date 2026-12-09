@@ -130,3 +130,21 @@ describe("editing and re-check", () => {
     expect(body.plan.checklist[0]).not.toHaveProperty("done");
   });
 });
+
+describe("LiveLog", () => {
+  it("shows offsets, agent durations and the issues the Devil's Advocate raises", async () => {
+    const { default: LiveLog } = await import("../src/components/LiveLog");
+    Element.prototype.scrollIntoView = vi.fn(); // jsdom does not implement it
+    const events = [
+      { t: 1200, agent: "mastermind" as const, kind: "plan", message: "Plan ready" },
+      { t: 4200, agent: "devils_advocate" as const, kind: "issues", message: "Round 1: 1 issue", issues: [{ severity: "critical" as const, area: "budget", evidence: "4,500 over", suggestedFix: "Cut decor" }] },
+    ];
+    render(<LiveLog events={events} running />);
+    expect(screen.getByText("+1.2s")).toBeTruthy();
+    expect(screen.getByText("+4.2s")).toBeTruthy();
+    expect(screen.getByText(/4,500 over/)).toBeTruthy();
+    expect(screen.getByText("critical")).toBeTruthy();
+    expect(screen.getByRole("log")).toBeTruthy();
+    expect(screen.getByText("3.0s")).toBeTruthy(); // Devil's Advocate took 4.2 - 1.2
+  });
+});

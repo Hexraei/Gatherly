@@ -3,7 +3,7 @@ import { PlanError, streamPlan, type Plan, type PlanInputPayload, type PlanResul
 import { loadSaved, newId, removeSaved, upsertSaved, type SavedPlan } from "./lib/saved";
 import { encodeShare, fromHash, HASH_KEY } from "./lib/share";
 import { useTheme } from "./lib/theme";
-import AgentTrace from "./components/AgentTrace";
+import LiveLog from "./components/LiveLog";
 import Hero from "./components/Hero";
 import PlannerForm from "./components/PlannerForm";
 import ResultShell, { VIEWS, type ViewId } from "./components/ResultShell";
@@ -230,12 +230,7 @@ export default function App() {
           <Hero />
           <PlannerForm disabled={status === "running"} onSubmit={run} />
           <section className="work" aria-label="Progress">
-            {status === "running" && (
-              <div className="card" aria-busy="true">
-                <h2 className="h3">The agents at work</h2>
-                <AgentTrace events={events} running />
-              </div>
-            )}
+            {status === "running" && <LiveLog events={events} running />}
             {status === "error" && (
               <div className="card error-panel" role="alert">
                 <h2 className="h3">The plan did not finish</h2>
