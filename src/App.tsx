@@ -1,8 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { AlertCircle } from "lucide-react";
-import { PlanError, streamPlan, type Plan, type PlanInputPayload, type PlanResult, type TraceEvent } from "./lib/api";
+import { usePlanRun } from "./hooks/usePlanRun";
+import { useSharedPlan } from "./hooks/useSharedPlan";
+import { useShortcuts } from "./hooks/useShortcuts";
+import type { Plan, PlanInputPayload, PlanResult } from "./lib/api";
 import { loadSaved, newId, removeSaved, upsertSaved, type SavedPlan } from "./lib/saved";
-import { encodeShare, fromHash, HASH_KEY } from "./lib/share";
+import { encodeShare, HASH_KEY } from "./lib/share";
 import { useTheme } from "./lib/theme";
 import LiveLog from "./components/LiveLog";
 import NotFound from "./components/NotFound";
@@ -15,138 +18,91 @@ import ShortcutHelp from "./components/ShortcutHelp";
 import Toasts, { useToasts } from "./components/Toasts";
 import TopBar from "./components/TopBar";
 
-type Status = "idle" | "running" | "done" | "error";
-
-const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-const typing = (t: EventTarget | null) => t instanceof HTMLElement && (t.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName));
+/** The plan on screen: the user's edits live in `result.plan`, `original` is what the agents produced. */
+interface Current {
+  result: PlanResult;
+  original: Plan;
+  shared: boolean;
+}
 
 export default function App() {
   const { theme, toggle: toggleTheme } = useTheme();
   const { toasts, push } = useToasts();
-  const [status, setStatus] = useState<Status>("idle");
-  const [events, setEvents] = useState<TraceEvent[]>([]);
-  const [result, setResult] = useState<PlanResult | null>(null);
   const [input, setInput] = useState<PlanInputPayload | null>(null);
-  const [original, setOriginal] = useState<Plan | null>(null);
-  const [error, setError] = useState("");
-  const [retryAfter, setRetryAfter] = useState<number | undefined>();
+  const [current, setCurrent] = useState<Current | null>(null);
   const [screen, setScreen] = useState<"form" | "result">("form");
   const [view, setView] = useState<ViewId>("plan");
   const [saved, setSaved] = useState<SavedPlan[]>(loadSaved);
   const [savedOpen, setSavedOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
-  const [shared, setShared] = useState(false);
   const planId = useRef(newId());
-  const queue = useRef<TraceEvent[]>([]);
-  const pending = useRef<PlanResult | null>(null);
-  const timer = useRef<number>();
-  const gPressed = useRef(false);
 
-  const finish = useCallback(
-    (res: PlanResult, payload: PlanInputPayload) => {
-      setResult(res);
-      setOriginal(res.plan);
-      setStatus("done");
-      setScreen("result");
-      setView("plan");
-      setSaved(upsertSaved({ id: planId.current, savedAt: Date.now(), input: payload, result: res }));
+  const show = useCallback((next: Current, nextInput: PlanInputPayload) => {
+    setInput(nextInput);
+    setCurrent(next);
+    setScreen("result");
+    setView("plan");
+  }, []);
+
+  const onDone = useCallback(
+    (result: PlanResult, payload: PlanInputPayload) => {
+      show({ result, original: result.plan, shared: false }, payload);
+      setSaved(upsertSaved({ id: planId.current, savedAt: Date.now(), input: payload, result }));
       push("Plan saved in this browser");
     },
-    [push],
+    [show, push],
   );
-
-  // The server can flush the whole stream at once. Release events one at a time so the agents'
-  // back-and-forth is readable, and show the plan only when the trace has played out.
-  const drain = useCallback(() => {
-    const next = queue.current.shift();
-    if (next) setEvents((prev) => [...prev, next]);
-    if (queue.current.length === 0 && pending.current) {
-      const { res, payload } = { res: pending.current, payload: pendingInput.current as PlanInputPayload };
-      pending.current = null;
-      window.clearInterval(timer.current);
-      timer.current = undefined;
-      finish(res, payload);
-    }
-  }, [finish]);
-  const pendingInput = useRef<PlanInputPayload | null>(null);
-
-  const startTimer = useCallback(() => {
-    if (timer.current === undefined) timer.current = window.setInterval(drain, queue.current.length > 12 ? 160 : 420);
-  }, [drain]);
-
-  useEffect(() => () => window.clearInterval(timer.current), []);
+  const { status, events, error, retryAfter, run: runPlan, settle } = usePlanRun(onDone);
 
   const run = useCallback(
-    async (payload: PlanInputPayload) => {
-      window.clearInterval(timer.current);
-      timer.current = undefined;
-      queue.current = [];
-      pending.current = null;
-      pendingInput.current = payload;
+    (payload: PlanInputPayload) => {
       planId.current = newId();
-      setShared(false);
-      setStatus("running");
-      setEvents([]);
-      setResult(null);
-      setError("");
-      setRetryAfter(undefined);
       setInput(payload);
-      const instant = reducedMotion();
-      try {
-        const res = await streamPlan(payload, (e) => {
-          if (instant) setEvents((prev) => [...prev, e]);
-          else {
-            queue.current.push(e);
-            startTimer();
-          }
-        });
-        if (instant || queue.current.length === 0) finish(res, payload);
-        else pending.current = res;
-      } catch (err) {
-        window.clearInterval(timer.current);
-        timer.current = undefined;
-        queue.current = [];
-        setError(err instanceof Error ? err.message : "Something went wrong.");
-        setRetryAfter(err instanceof PlanError ? err.retryAfterSeconds : undefined);
-        setStatus("error");
-      }
+      setCurrent(null);
+      void runPlan(payload);
     },
-    [startTimer, finish],
+    [runPlan],
   );
 
-  // Open a plan straight from a share link.
-  useEffect(() => {
-    void fromHash(window.location.hash).then((s) => {
-      if (!s) return;
-      setInput(s.input);
-      setOriginal(s.plan);
-      setResult({ plan: s.plan, trace: [], risks: s.risks, source: s.source, rounds: s.rounds, demoSeeded: false });
-      setEvents([]);
-      setShared(true);
-      setStatus("done");
-      setScreen("result");
+  const openShared = useCallback(
+    (s: { input: PlanInputPayload; plan: Plan; risks: PlanResult["risks"]; source: PlanResult["source"]; rounds: number }, print: boolean) => {
+      settle();
+      show({ result: { plan: s.plan, trace: [], risks: s.risks, source: s.source, rounds: s.rounds, demoSeeded: false }, original: s.plan, shared: true }, s.input);
       // ?print=1 opens the run sheet and goes straight to the print dialog.
-      if (new URLSearchParams(window.location.search).get("print") === "1") {
+      if (print) {
         setView("runsheet");
         window.setTimeout(() => window.print(), 600);
       }
-    });
-  }, []);
+    },
+    [settle, show],
+  );
+  useSharedPlan(openShared);
+
+  const openSaved = useCallback(
+    (p: SavedPlan) => {
+      planId.current = p.id;
+      settle();
+      show({ result: p.result, original: p.result.plan, shared: false }, p.input);
+      setSavedOpen(false);
+    },
+    [settle, show],
+  );
 
   const changePlan = useCallback(
     (plan: Plan) => {
-      setResult((r) => {
-        if (!r) return r;
-        const next = { ...r, plan };
-        if (!shared && input) setSaved(upsertSaved({ id: planId.current, savedAt: Date.now(), input, result: next }));
-        return next;
+      setCurrent((c) => {
+        if (!c) return c;
+        const result = { ...c.result, plan };
+        if (!c.shared && input) setSaved(upsertSaved({ id: planId.current, savedAt: Date.now(), input, result }));
+        return { ...c, result };
       });
     },
-    [input, shared],
+    [input],
   );
 
   const copyShare = useCallback(async () => {
-    if (!result || !input) return;
+    if (!current || !input) return;
+    const { result } = current;
     try {
       const token = await encodeShare({ input, plan: result.plan, risks: result.risks, source: result.source, rounds: result.rounds });
       await navigator.clipboard.writeText(`${location.origin}${location.pathname}${HASH_KEY}${token}`);
@@ -154,39 +110,18 @@ export default function App() {
     } catch {
       push("Could not copy the link");
     }
-  }, [result, input, push]);
+  }, [current, input, push]);
 
-  const openSaved = useCallback((p: SavedPlan) => {
-    planId.current = p.id;
-    setInput(p.input);
-    setOriginal(p.result.plan);
-    setResult(p.result);
-    setEvents(p.result.trace);
-    setShared(false);
-    setStatus("done");
-    setScreen("result");
-    setView("plan");
-    setSavedOpen(false);
-  }, []);
+  useShortcuts({
+    inResult: screen === "result",
+    views: VIEWS.length,
+    canShare: !!current,
+    onView: useCallback((i: number) => setView(VIEWS[i].id), []),
+    onShare: useCallback(() => void copyShare(), [copyShare]),
+    onHelp: useCallback(() => setHelpOpen((v) => !v), []),
+  });
 
-  // Keyboard: 1 to 6 switch views, g then s shares, ? lists shortcuts.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.ctrlKey || e.metaKey || e.altKey || typing(e.target)) return;
-      if (e.key === "?") return setHelpOpen((v) => !v);
-      if (screen === "result" && /^[1-6]$/.test(e.key)) return setView(VIEWS[Number(e.key) - 1].id);
-      if (e.key === "g") {
-        gPressed.current = true;
-        window.setTimeout(() => (gPressed.current = false), 1200);
-      } else if (e.key === "s" && gPressed.current && result) {
-        gPressed.current = false;
-        void copyShare();
-      }
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [screen, result, copyShare]);
-
+  const result = current?.result;
   const showResult = screen === "result" && result && input;
   const unknownPath = !["/", "/index.html"].includes(window.location.pathname);
 
@@ -199,7 +134,7 @@ export default function App() {
         savedCount={saved.length}
         savedOpen={savedOpen}
         onSaved={() => setSavedOpen((v) => !v)}
-        canShare={!!result}
+        canShare={!!current}
         onShare={() => void copyShare()}
         onHome={() => setScreen("form")}
       />
@@ -216,7 +151,7 @@ export default function App() {
 
       <main id="main" className="wrap page">
         {unknownPath ? <NotFound /> : <>
-        {shared && showResult && (
+        {current?.shared && showResult && (
           <p className="banner warn" role="status">
             You are viewing a shared plan. The agent trace is not included in share links, and your edits stay in this browser.
           </p>
@@ -226,8 +161,8 @@ export default function App() {
           <ResultShell
             result={result}
             input={input}
-            original={original ?? result.plan}
-            events={events}
+            original={current.original}
+            events={result.trace}
             view={view}
             onView={setView}
             onPlanChange={changePlan}
