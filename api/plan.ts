@@ -24,14 +24,18 @@ export default async function handler(req: Req, res: Res) {
   res.setHeader("content-type", "application/x-ndjson; charset=utf-8");
   res.setHeader("cache-control", "no-cache");
   res.status(200);
-  const write = res.write?.bind(res) ?? ((chunk: string) => res.end(chunk));
+  // No res.write means a buffered transport: collect chunks and end once.
+  const buffered: string[] = [];
+  const streaming = typeof res.write === "function";
+  const write = streaming ? res.write!.bind(res) : (chunk: string) => void buffered.push(chunk);
+  const finish = () => res.end(streaming ? undefined : buffered.join(""));
   const send = (obj: unknown) => write(JSON.stringify(obj) + "\n");
   if (cached) {
     logEvent("plan", { eventType: input.eventType, guests: input.guests, cached: true });
     // Replay the cached payload with a marker so clients (and tests) can tell.
     const replay = { ...(JSON.parse(cached) as Record<string, unknown>), cached: true };
     write(JSON.stringify(replay) + "\n");
-    res.end();
+    finish();
     return;
   }
   try {
@@ -51,5 +55,5 @@ export default async function handler(req: Req, res: Res) {
     logEvent("plan_error", { reason: err instanceof Error ? err.message.slice(0, 120) : "unknown" });
     send({ type: "error", message: "plan_failed" });
   }
-  res.end();
+  finish();
 }

@@ -46,7 +46,9 @@ export function guardPost<S extends z.ZodTypeAny>(req: Req, res: Res, schema: S)
   if (!limit.allowed)
     return reject(res, 429, { error: "rate_limited", retryAfterSeconds: limit.retryAfterSeconds }, limit.retryAfterSeconds);
   const declared = Number(req.headers["content-length"] ?? 0);
-  const size = declared > 0 ? declared : JSON.stringify(req.body ?? "").length;
+  // A spoofed low content-length must not bypass the cap: trust the larger number.
+  const measured = JSON.stringify(req.body ?? "").length;
+  const size = Math.max(Number.isFinite(declared) && declared > 0 ? declared : 0, measured);
   if (size > MAX_BODY_BYTES) return reject(res, 413, { error: "payload_too_large" });
   const parsed = schema.safeParse(req.body);
   if (!parsed.success) {

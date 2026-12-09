@@ -1,5 +1,6 @@
 import type { BudgetLine, ChecklistItem, Plan, PlanInput, ScheduleItem } from "./schemas.js";
-import { DAY_END, DAY_START, toHHMM, toMinutes, todayStr } from "./validators.js";
+import { shiftDate, todayStr } from "./dates.js";
+import { DAY_END, DAY_START, toHHMM, toMinutes } from "./validators.js";
 
 /**
  * Deterministic planner. Rule-based, no model. Used when the model is
@@ -227,8 +228,3 @@ export function fallbackPlan(input: PlanInput, today: string = todayStr()): Plan
   };
 }
 
-function shiftDate(date: string, days: number): string {
-  const d = new Date(date + "T00:00:00Z");
-  d.setUTCDate(d.getUTCDate() + days);
-  return d.toISOString().slice(0, 10);
-}

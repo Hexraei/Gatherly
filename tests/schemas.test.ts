@@ -17,6 +17,14 @@ describe("PlanInputSchema", () => {
   it("rejects a past-shaped date", () => {
     expect(PlanInputSchema.safeParse({ ...valid, date: "10-01-2027" }).success).toBe(false);
   });
+  it("accepts UTC yesterday (client local today can lead UTC)", () => {
+    const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+    expect(PlanInputSchema.safeParse({ ...valid, date: yesterday }).success).toBe(true);
+  });
+  it("rejects dates before UTC yesterday", () => {
+    const twoDaysAgo = new Date(Date.now() - 2 * 86400000).toISOString().slice(0, 10);
+    expect(PlanInputSchema.safeParse({ ...valid, date: twoDaysAgo }).success).toBe(false);
+  });
   it("rejects budgets below the floor", () => {
     expect(PlanInputSchema.safeParse({ ...valid, budget: 100 }).success).toBe(false);
   });

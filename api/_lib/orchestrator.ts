@@ -1,3 +1,4 @@
+import { ZodError } from "zod";
 import { buildPrompt, callModel } from "./agents.js";
 import { logEvent } from "./log.js";
 import { IssuesResponseSchema, PlanSchema, StepsResponseSchema, type Issue, type Plan, type PlanInput, type Step } from "./schemas.js";
@@ -118,24 +119,39 @@ function stepFor(steps: Step[], d: Deliverable): Step {
 
 async function mastermindPlan(ctx: Ctx): Promise<Step[]> {
   const m = buildPrompt("mastermind", ctx.input, {});
-  try {
-    const raw = await ctx.callModelFn(m.prompt, m.schemaName, {
-      apiKeys: ctx.deps.apiKeys,
-      model: m.model,
-      timeoutMs: callTimeoutMs(ctx),
-    });
-    const steps = StepsResponseSchema.parse(raw).steps;
+  const call = (model?: string) =>
+    ctx.callModelFn(m.prompt, m.schemaName, { apiKeys: ctx.deps.apiKeys, model, timeoutMs: callTimeoutMs(ctx) });
+  const emitPlan = (steps: Step[]) => {
     ctx.emit({ agent: "mastermind", kind: "plan", message: `Plan: ${steps.map((s) => s.title).join(" -> ")}`, round: 0 });
     return steps;
+  };
+  try {
+    return emitPlan(StepsResponseSchema.parse(await call(m.model)).steps);
   } catch (err) {
     logEvent("agent_error", { agent: "mastermind", reason: errReason(err) });
-    ctx.emit({
-      agent: "mastermind",
-      kind: "error",
-      message: "Mastermind output failed validation; using the standard step list.",
-      round: 0,
-    });
-    return defaultSteps();
+    if (err instanceof ZodError) {
+      ctx.emit({
+        agent: "mastermind",
+        kind: "error",
+        message: "Mastermind output failed validation; using the standard step list.",
+        round: 0,
+      });
+      return defaultSteps();
+    }
+    // The primary model is unavailable (rate limit, timeout, HTTP error):
+    // try once more with no model override, which lands on the lite model.
+    try {
+      return emitPlan(StepsResponseSchema.parse(await call()).steps);
+    } catch (retryErr) {
+      logEvent("agent_error", { agent: "mastermind", reason: errReason(retryErr) });
+      ctx.emit({
+        agent: "mastermind",
+        kind: "error",
+        message: "Mastermind is unavailable right now (rate limit or timeout); using the standard step list.",
+        round: 0,
+      });
+      return defaultSteps();
+    }
   }
 }
 
@@ -284,7 +300,8 @@ async function critiqueRound(ctx: Ctx, plan: Plan, round: number): Promise<Criti
 
 function doneMessage(rounds: number, remaining: number): string {
   if (rounds === 0 && remaining === 0) return "Plan ready; automated checks were clean on the first draft.";
-  return `Plan ready after ${rounds} fix round(s)${remaining ? `; ${remaining} issue(s) left for the organiser` : ""}.`;
+  if (rounds === 0) return `Plan ready; ${remaining} issue(s) left for the organiser.`;
+  return `Plan ready after ${rounds} fix round${rounds > 1 ? "s" : ""}${remaining ? `; ${remaining} issue(s) left for the organiser` : ""}.`;
 }
 
 function buildSummary(plan: Plan, input: PlanInput, rounds: number, remainingCount: number): string {
@@ -305,6 +322,7 @@ function buildSummary(plan: Plan, input: PlanInput, rounds: number, remainingCou
     `in ${plan.schedule.length} slots and the checklist has ${plan.checklist.length} tasks.`;
   if (remainingCount === 0 && rounds === 0) s += " The Devil's Advocate found no blocking issues.";
   else if (remainingCount === 0) s += ` Checked and fixed by the Devil's Advocate in ${rounds} round${rounds > 1 ? "s" : ""}.`;
+  else if (rounds === 0) s += ` ${remainingCount} issue${remainingCount > 1 ? "s" : ""} left for the organiser, see Risks.`;
   else
     s += ` ${remainingCount} issue${remainingCount > 1 ? "s" : ""} left for the organiser after ${rounds} fix round${rounds > 1 ? "s" : ""}, see Risks.`;
   return s;

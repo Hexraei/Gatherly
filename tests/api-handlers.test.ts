@@ -66,6 +66,15 @@ describe("POST /api/plan", () => {
     expect(result().status).toBe(413);
     expect(result().body).toContain("payload_too_large");
   });
+  it("rejects a body larger than a spoofed low content-length", async () => {
+    const { res, result } = mockRes();
+    const big = { notes: "x".repeat(100_001) };
+    await (
+      await load()
+    )(mockReq("POST", big, { "content-length": "10" }), res);
+    expect(result().status).toBe(413);
+    expect(result().body).toContain("payload_too_large");
+  });
   it("rejects invalid bodies with 400 and no model details", async () => {
     const { res, result } = mockRes();
     await (

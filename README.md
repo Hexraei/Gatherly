@@ -3,8 +3,8 @@
 **Live:** https://gatherly-wine-pi.vercel.app
 
 [![CI](https://github.com/Hexraei/Gatherly/actions/workflows/ci.yml/badge.svg)](https://github.com/Hexraei/Gatherly/actions/workflows/ci.yml)
-![Tests](https://img.shields.io/badge/tests-275%20passed-brightgreen)
-![Coverage](https://img.shields.io/badge/coverage-92%25-brightgreen)
+![Tests](https://img.shields.io/badge/tests-270%2B-brightgreen)
+![Coverage](https://img.shields.io/badge/coverage-94%25-brightgreen)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 
 ## For reviewers

@@ -1,4 +1,5 @@
 import type { BudgetLine, ChecklistItem, Issue, PlanInput, ScheduleItem } from "./schemas.js";
+import { todayStr } from "./dates.js";
 
 export interface ValidatorFinding {
   code: string;
@@ -18,10 +19,6 @@ export function toHHMM(mins: number): string {
   const h = Math.floor(m / 60);
   const mm = m % 60;
   return `${String(h).padStart(2, "0")}:${String(mm).padStart(2, "0")}`;
-}
-
-export function todayStr(): string {
-  return new Date().toISOString().slice(0, 10);
 }
 
 export const DAY_START = 5 * 60; // 05:00
